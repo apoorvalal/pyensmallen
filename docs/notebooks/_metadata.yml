@@ -1,0 +1,6 @@
+execute:
+  enabled: false
+body-classes: worked-example
+notebook-links: false
+filters:
+  - embeds.lua

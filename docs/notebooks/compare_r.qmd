@@ -1,0 +1,21 @@
+---
+title: Three regressions in R
+---
+
+In the [Python notebook](example.ipynb) each design matrix has one column per regressor. In R, `lm` and `glm` add a constant by default. The `-1` in each formula drops it.
+
+The [original R notebook](https://github.com/apoorvalal/pyensmallen/blob/master/notebooks/compare_r.ipynb) prints the true coefficients first and the estimates second. R and NumPy use different random draws even with the same seed.
+
+{{< embed ../../notebooks/compare_r.ipynb[2,3] echo=true >}}
+
+## Least squares
+
+{{< embed ../../notebooks/compare_r.ipynb[5] echo=true >}}
+
+## Logit
+
+{{< embed ../../notebooks/compare_r.ipynb[7] echo=true >}}
+
+## Poisson
+
+{{< embed ../../notebooks/compare_r.ipynb[9] echo=true >}}

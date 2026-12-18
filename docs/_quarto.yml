@@ -8,6 +8,8 @@ project:
     - gmm.qmd
     - benchmarks.qmd
     - notebooks.qmd
+    - notebooks/*.ipynb
+    - notebooks/*.qmd
     - reference/index.qmd
 
 website:
@@ -21,6 +23,8 @@ website:
         text: Optimizers
       - href: gmm.qmd
         text: JAX & GMM
+      - href: notebooks.qmd
+        text: Examples
       - href: benchmarks.qmd
         text: Benchmarks
       - href: reference/index.qmd
@@ -35,7 +39,7 @@ website:
     left: "[pyensmallen on PyPI](https://pypi.org/project/pyensmallen/)"
     right:
       - href: notebooks.qmd
-        text: Notebooks
+        text: Worked examples
       - href: https://github.com/apoorvalal/pyensmallen/blob/master/CONTRIBUTING.md
         text: Build from source
       - href: https://github.com/apoorvalal/pyensmallen/issues

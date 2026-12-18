@@ -1,8 +1,6 @@
 ---
 title: Estimators
 aliases:
-  - /notebooks/example.html
-  - /notebooks/regularization_comparison.html
   - /reference/LinearRegression.html
   - /reference/LogisticRegression.html
   - /reference/PoissonRegression.html
@@ -60,6 +58,8 @@ print(fit.predict(X[:2]))
 
 Probability columns follow `classes_`. For binary models the second column is the probability of 1. For multinomial logit the first sorted class is the reference. Each row of `coef_` gives a remaining class's log odds relative to that reference. `params_` stacks the rows with each intercept first.
 
+The [multinomial logit notebook](notebooks/autodiff_mnl.ipynb) shows how to compare coefficients when another package uses the last class as its reference.
+
 ## Constrain the fit
 
 ```python
@@ -68,6 +68,8 @@ print(np.linalg.norm(bounded.params_, ord=1))
 ```
 
 This bounds the sum of absolute coefficients, including the intercept, by 0.5. Positive `alpha` selects Frank-Wolfe with radius `1 / alpha`. Choose `l1_ratio=1` for L1 or `0` for L2. Mixed ratios and standard errors for constrained fits are unavailable.
+
+See how the [L1 and L2 paths](notebooks/regularization_comparison.ipynb) compare with ridge and lasso on held-out observations.
 
 ## Check convergence
 

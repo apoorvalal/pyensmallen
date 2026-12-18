@@ -2,7 +2,6 @@
 title: Custom objectives
 body-classes: lookup
 aliases:
-  - /notebooks/banana.html
   - /reference/linear_obj.html
   - /reference/logistic_obj.html
   - /reference/poisson_obj.html
@@ -66,3 +65,5 @@ In ensmallen 3.x, SGD divides the step size by the actual batch size. The older 
 | Scalar loss without a gradient | `CMAES().optimize(value, start)` |
 
 Each equality constraint takes the same arguments as `loss` and equals zero at a feasible solution. For automatic derivatives see [JAX](gmm.qmd#differentiate-a-loss). The [API reference](reference/index.qmd#optimizers) lists constructor defaults and specialized interfaces.
+
+Try [three regression losses](notebooks/example.ipynb) with one solver, [six solvers](notebooks/banana.ipynb) on one loss, or [simplex constraints](notebooks/synth.qmd) for synthetic control weights.

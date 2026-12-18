@@ -1,20 +1,30 @@
 ---
-title: Notebooks
+title: Worked examples
 ---
 
-These links open the original notebooks on GitHub. For the current estimator interface, start with the [regression guide](estimators.qmd).
+## Estimation and inference
 
-| Example | What to look for |
-|:---|:---|
-| [Regression losses](https://github.com/apoorvalal/pyensmallen/blob/master/notebooks/example.ipynb) | Linear, logistic and Poisson objectives passed directly to L-BFGS |
-| [Rosenbrock's function](https://github.com/apoorvalal/pyensmallen/blob/master/notebooks/banana.ipynb) | How L-BFGS and Adam variants approach the same minimum |
-| [Regularization](https://github.com/apoorvalal/pyensmallen/blob/master/notebooks/regularization_comparison.ipynb) | Prediction error as the L1 or L2 radius changes |
-| [GMM](https://github.com/apoorvalal/pyensmallen/blob/master/notebooks/gmm.ipynb) | Linear IV, logit moments and the score bootstrap |
-| [Multinomial logit](https://github.com/apoorvalal/pyensmallen/blob/master/notebooks/autodiff_mnl.ipynb) | A custom JAX loss with ensmallen and Optax |
+[**Multinomial logit with JAX**](notebooks/autodiff_mnl.ipynb)\
+Four choices and ten regressors give 40 coefficients. Why estimate only 30? Write the likelihood once, fit it with L-BFGS and Optax's Adam, then change the reference class to compare the results with `MultinomialLogit`.
 
-From a [source checkout](https://github.com/apoorvalal/pyensmallen/blob/master/CONTRIBUTING.md), install the comparison libraries and start Jupyter.
+[**The score bootstrap for GMM**](notebooks/gmm.ipynb)\
+A full bootstrap refits the IV model on every draw. Work out the first score draw by hand, compare both methods on the same 100 resamples, then use a nonlinear logit moment condition.
 
-```bash
-uv pip install '.[full,gmm]' optax
-.venv/bin/python -m jupyter lab
-```
+## Choosing an optimizer
+
+- Fit [three regressions with L-BFGS](notebooks/example.ipynb) and check each estimate against the coefficients used to simulate the data.
+- Start L-BFGS and five Adam variants at the same point on [Rosenbrock's banana](notebooks/banana.ipynb). How close do they get to the minimum?
+- Trace test error under [L1 and L2 constraints](notebooks/regularization_comparison.ipynb) with 120 predictors and 200 training rows. Compare the paths with scikit-learn's ridge and lasso fits.
+
+## From the original notebooks
+
+[**Balancing weights for panel data**](notebooks/synth.qmd)\
+Can you tell which synthetic control will predict well by looking at the pre-treatment fit? Compare the weights and follow the experiment through 1,000 simulated panels.
+
+[**Handwritten losses and estimator classes**](notebooks/likelihoods.qmd)\
+Read the two likelihood notebooks side by side. See which parts of fitting the model move into `.fit()` and why the placement of a single multiplication matters for memory.
+
+[**The same models in R**](notebooks/compare_r.qmd)\
+Use `lm` and `glm` to fit the three models with the same intercept convention as the Python examples.
+
+The first five notebooks include outputs from pyensmallen 1.0.1. The last three pages use the original notebooks' code and saved results. For fit times on matched samples, see the [four-package benchmark](benchmarks.qmd).
