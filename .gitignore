@@ -172,3 +172,4 @@ docs/_site/
 synthlearners_repo/
 docs/reference/
 docs/objects.json
+.build/

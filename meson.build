@@ -5,20 +5,26 @@ project('pyensmallen',
           files('tools/get_version.py'),
           check: true
         ).stdout().strip(),
-        default_options: ['cpp_std=c++14'])
+        default_options: ['cpp_std=c++17'])
 
 py = import('python').find_installation(pure: false)
 ensmallen_dep = dependency('ensmallen')
-armadillo_dep = dependency('Armadillo')
+armadillo_dep = dependency('armadillo')
 pybind11_include = run_command(
   py,
   ['-c', 'import pybind11; print(pybind11.get_include())'],
   check: true
 ).stdout().strip()
 
-# Simplify to bare minimum
 py.extension_module('_pyensmallen',
     'pyensmallen/module.cpp',
+    'pyensmallen/adaptive.cpp',
+    'pyensmallen/descent.cpp',
+    'pyensmallen/advanced.cpp',
+    'pyensmallen/search.cpp',
+    'pyensmallen/structured.cpp',
+    'pyensmallen/matrix.cpp',
+    'pyensmallen/multi.cpp',
     dependencies: [armadillo_dep, ensmallen_dep],
     cpp_args: ['-I' + pybind11_include],
     install: true,
@@ -32,10 +38,7 @@ py.install_sources(
         'pyensmallen/estimators.py',
         'pyensmallen/losses.py',
         'pyensmallen/gmm.py',
-        'pyensmallen/utils.hpp',
-        'pyensmallen/first_order.hpp',
-        'pyensmallen/newton_type.hpp',
-        'pyensmallen/constrained.hpp'
+        'pyensmallen/autodiff.py',
     ],
     pure: false,
     subdir: 'pyensmallen'

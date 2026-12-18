@@ -1,6 +1,6 @@
 include pyensmallen/*.hpp
 include pyensmallen/*.cpp
-include pyensmallen/*.h
-include pyensmallen/meson.build
-include LICENSE
+include meson.build
+include tools/get_version.py
+include LICENSE.txt
 include README.md

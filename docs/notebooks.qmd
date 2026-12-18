@@ -43,13 +43,13 @@ The Quarto documentation build executes the rendered notebooks above. This keeps
 
 ## Running notebooks locally
 
-Install the full dependency set:
+Install the notebook dependencies, including GMM and Optax for the JAX examples.
 
 ```bash
-uv pip install --python .venv/bin/python --no-build-isolation -e ".[full]"
+uv pip install --python .venv/bin/python --no-build-isolation -e ".[full,gmm]" optax
 ```
 
-Then launch Jupyter:
+Then launch Jupyter.
 
 ```bash
 .venv/bin/python -m jupyter lab
