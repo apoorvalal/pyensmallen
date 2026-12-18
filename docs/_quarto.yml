@@ -3,97 +3,61 @@ project:
   output-dir: _site
   render:
     - index.qmd
-    - benchmarks.qmd
-    - optimizers.qmd
     - estimators.qmd
-    - roadmap.qmd
+    - optimizers.qmd
+    - gmm.qmd
+    - benchmarks.qmd
     - notebooks.qmd
-    - reference/*.qmd
-    - notebooks/example.ipynb
-    - notebooks/banana.ipynb
-    - notebooks/gmm.ipynb
-    - notebooks/autodiff_mnl.ipynb
-    - notebooks/regularization_comparison.ipynb
-
-metadata-files:
-  - reference/_sidebar.yml
+    - reference/index.qmd
 
 website:
   title: pyensmallen
+  site-url: https://apoorvalal.github.io/pyensmallen/
   navbar:
     left:
-      - href: index.qmd
-        text: Home
-      - href: optimizers.qmd
-        text: Optimizers
-      - href: benchmarks.qmd
-        text: Benchmarks
       - href: estimators.qmd
         text: Estimators
-      - href: roadmap.qmd
-        text: Roadmap
+      - href: optimizers.qmd
+        text: Optimizers
+      - href: gmm.qmd
+        text: JAX & GMM
+      - href: benchmarks.qmd
+        text: Benchmarks
       - href: reference/index.qmd
         text: API
+    right:
+      - text: v1.0.1
+        href: https://pypi.org/project/pyensmallen/1.0.1/
+      - icon: github
+        aria-label: GitHub repository
+        href: https://github.com/apoorvalal/pyensmallen
+  page-footer:
+    left: "[pyensmallen on PyPI](https://pypi.org/project/pyensmallen/)"
+    right:
       - href: notebooks.qmd
         text: Notebooks
-  page-footer:
-    left: "pyensmallen documentation"
-
-jupyter: python3
-
-execute:
-  enabled: true
-  warning: false
-  error: false
+      - href: https://github.com/apoorvalal/pyensmallen/blob/master/CONTRIBUTING.md
+        text: Build from source
+      - href: https://github.com/apoorvalal/pyensmallen/issues
+        text: Report an issue
 
 format:
   html:
-    theme: cosmo
-    css:
-      - styles.css
-      - reference/_styles-quartodoc.css
+    theme:
+      light: cosmo
+      dark: darkly
+    css: styles.css
     toc: true
-
-quartodoc:
-  package: pyensmallen
-  dir: reference
-  title: API Reference
-  sidebar: reference/_sidebar.yml
-  css: reference/_styles-quartodoc.css
-  parser: numpy
-  dynamic: true
-  sections:
-    - title: Estimators
-      desc: Supervised estimator classes with inference helpers.
-      contents:
-        - LinearRegression
-        - LogisticRegression
-        - PoissonRegression
-        - ProbitRegression
-        - MultinomialLogit
-        - NegativeBinomialRegression
-        - GammaRegression
-    - title: Optimizers
-      desc: Low-level optimizer bindings exposed from ensmallen.
-      contents:
-        - L_BFGS
-        - FrankWolfe
-        - SimplexFrankWolfe
-        - GradientDescent
-        - SGD
-        - RMSProp
-        - AdaGrad
-        - SVRG
-        - Adam
-        - AdaMax
-        - AMSGrad
-        - OptimisticAdam
-        - Nadam
-    - title: Objectives and GMM
-      desc: Low-level objectives and the GMM estimator interface.
-      contents:
-        - linear_obj
-        - logistic_obj
-        - poisson_obj
-        - JaxObjective
-        - EnsmallenEstimator
+    toc-depth: 2
+    code-copy: true
+    code-overflow: wrap
+    html-math-method: katex
+    include-after-body:
+      text: |
+        <script>
+        // Quarto typesets on DOMContentLoaded. Use the HTML-only KaTeX output.
+        if (window.katex) {
+          const renderMath = katex.render;
+          katex.render = (tex, node, options) => renderMath(tex, node, {...options, output: "html"});
+        }
+        </script>

@@ -170,6 +170,7 @@ ensmallen/
 docs/_site/
 .quarto/
 synthlearners_repo/
-docs/reference/
+docs/reference/*
+!docs/reference/index.qmd
 docs/objects.json
 .build/

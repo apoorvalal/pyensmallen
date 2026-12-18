@@ -1,82 +1,68 @@
-# Optimizers
+---
+title: Custom objectives
+body-classes: lookup
+aliases:
+  - /notebooks/banana.html
+  - /reference/linear_obj.html
+  - /reference/logistic_obj.html
+  - /reference/poisson_obj.html
+---
 
-## Smooth objectives
+Start with `LBFGS` if you can compute a smooth loss and its gradient on the full sample. Your function returns a scalar and writes the gradient into the array the solver supplies.
 
-Pass a one-dimensional initial point. Write the derivative into the supplied array and return the scalar loss. The solver returns a new vector.
+## Write the gradient in place
+
+For the [two stores](index.qmd#compare-two-stores), least squares gives a difference in orders per day. Supply the intercept column yourself when working directly with an optimizer.
 
 ```python
 import numpy as np
 import pyensmallen as pe
 
-def loss(theta, gradient):
-    gradient[:] = theta - 3
-    return 0.5 * np.sum((theta - 3)**2)
+X = np.column_stack((np.ones(8), np.repeat([0, 1], 4)))
+y = np.array([1, 2, 1, 4, 2, 5, 4, 5])
 
-theta = pe.LBFGS().optimize(loss, np.zeros(2))
+def loss(beta, grad):
+    residual = X @ beta - y
+    grad[:] = X.T @ residual
+    return 0.5 * (residual @ residual)
+
+start = np.zeros(2)
+beta = pe.LBFGS().optimize(loss, start)
+print(beta.round(3))  # [2. 2.]
 ```
 
-`LBFGS` and `L_BFGS` name the same optimizer. Its controls include `numBasis`, `maxIterations`, `minGradientNorm`, `factr`, `armijoConstant`, `wolfe`, `maxLineSearchTrials`, `minStep` and `maxStep`. The built-in `linear_obj`, `logistic_obj` and `poisson_obj` take `(theta, gradient, X, y)` and return summed objectives.
+The first coefficient is store 0's mean. The second is the two extra daily orders at store 1. The solver leaves `start` unchanged.
 
-| Family | Python names |
-|---|---|
-| Descent | `GradientDescent`, `DeltaBarDelta`, `MomentumDeltaBarDelta`, `Lookahead` |
-| Coordinate descent | `CyclicCD`, `RandomCD` (also `CD`), `GreedyCD` |
-| SGD | `SGD` (also `StandardSGD`), `MomentumSGD`, `NesterovMomentumSGD`, `QHSGD`, `DemonSGD`, `BigBatchSGD`, `SGDR`, `SnapshotSGDR`, `SPALeRASGD` |
-| Adaptive steps | `AdaGrad`, `AdaSqrt`, `AdaDelta`, `RMSProp`, `SMORMS3`, `WNGrad`, `Eve` |
-| Adaptive moments | `Adam`, `AdaMax`, `AMSGrad`, `OptimisticAdam`, `Nadam`, `NadaMax`, the six corresponding `Demon` variants, `AdaBelief`, `FTML`, `SWATS`, `Yogi`, `AdaBound`, `AMSBound`, `Padam`, `QHAdam` |
-| Finite sums | `SVRG`, `SVRG_BB`, `SARAH`, `SARAH_Plus`, `IQN`, `Katyusha`, `KatyushaProximal` |
-| Proximal steps | `FBS`, `FASTA`, `FISTA` add an L1 penalty of strength `l1` to your smooth loss |
+Use **`grad[:] = ...`**. Writing `grad = ...` only reassigns a local name and leaves the solver's array untouched.
 
-The delta-bar-delta and proximal families require recent ensmallen headers. Inspect `pe.__ensmallen_version__` and `pe.__all__` to check your build. See [ensmallen](https://ensmallen.org/docs.html) for algorithm details.
+## Use mini-batches
 
-## Mini-batches
-
-`optimize` treats the loss as one term. For a solver exposing `optimize_batches`, sum the objective and gradient over the supplied row indices. The adapter handles the last short batch and owns the shuffle seed.
+`optimize` treats the entire loss as one term. Use `optimize_batches` to give a solver such as SGD or Adam access to individual rows. Sum the loss and gradient over the supplied indices.
 
 ```python
-X = np.arange(24, dtype=float).reshape(12, 2) / 24
-y = X @ [0.4, -0.2]
-
-def batch(theta, gradient, rows):
+def batch_loss(beta, grad, rows):
     design = X[rows]
-    residual = design @ theta - y[rows]
-    gradient[:] = design.T @ residual
-    return 0.5 * residual @ residual
+    residual = design @ beta - y[rows]
+    grad[:] = design.T @ residual
+    return 0.5 * (residual @ residual)
 
-solver = pe.SGD(stepSize=0.1, batchSize=5, maxIterations=1200)
-theta = solver.optimize_batches(batch, np.zeros(2), n_samples=len(y), seed=42)
+solver = pe.SGD(stepSize=0.05, batchSize=3, maxIterations=800)
+beta = solver.optimize_batches(batch_loss, start, n_samples=len(y), seed=42)
 ```
 
-For SGD, `maxIterations` counts observations. The default ensmallen 3.x update divides the step size by the actual batch size. The 2.x update applies the step size to the sum. The seed controls row shuffles, leaving the solver's own random draws independent.
+With eight rows and a batch size of three, the batches contain 3, 3 and 2 rows. SGD counts observations toward `maxIterations`, so 800 allows up to 100 passes. The seed controls row shuffles.
 
-## Other interfaces
+In ensmallen 3.x, SGD divides the step size by the actual batch size. The older 2.x update applies the step size to the sum.
 
-- `FrankWolfe(p)` uses the unit Lp ball. With positive weights supplied as its second argument the constraint is $\|w \odot \theta\|_p \leq 1$. `SimplexFrankWolfe` uses nonnegative weights summing to one.
-- `AugLagrangian().optimize(loss, start, constraints)` takes a list of differentiable equality constraints. Each uses the same callback signature as the loss and should equal zero at feasibility.
-- `SPSA`, `DE`, `CNE`, `SA`, `PSO` (also `LBestPSO`), `CMAES`, `ActiveCMAES`, `IPOP_CMAES` and `BIPOP_CMAES` take a scalar callable `f(theta)`. `GridSearch().optimize(f, [2, 3])` searches six zero-based index pairs.
-- `MOEAD` (also `DefaultMOEAD`), `BBSMOEAD` and `DirichletMOEAD` accept `optimize([f, g], start)` and return the final population and its two objective values per row. NSGA-II and AGE-MOEA remain unbound because the 3.11 headers can index a resized population using pre-selection ranks.
-- `PrimalDualSolver().optimize(C, [A1, A2], b)` minimizes $\mathrm{tr}(CX)$ over positive semidefinite $X$ with $\mathrm{tr}(A_i X) = b_i$. `LRSDP` also accepts an initial factor as its fourth argument and returns a factor $R$ with $X=RR^T$.
-- `ParallelSGD().optimize(X, y, start)` runs native least-squares updates on a design with any intercept already included. This binding uses no Python callbacks. Check `pe.__openmp__` for thread support. A build without OpenMP runs it serially.
+## Choose a solver
 
-## Optional JAX and GMM
+| Problem | Method |
+|:---|:---|
+| Smooth loss, full sample | `LBFGS().optimize(loss, start)` |
+| Smooth loss plus an L1 penalty | `FISTA(l1=0.1).optimize(loss, start)` |
+| Unit L2 ball | `FrankWolfe(p=2).optimize(loss, start)` |
+| Nonnegative weights summing to one | `SimplexFrankWolfe().optimize(loss, start)` with a feasible start |
+| Equality constraints | `AugLagrangian().optimize(loss, start, constraints)` |
+| Scalar loss without a gradient | `CMAES().optimize(value, start)` |
 
-Install `pyensmallen[jax]` for scalar losses with automatic derivatives.
-
-```python
-from pyensmallen import JaxObjective
-
-loss = JaxObjective(lambda theta: ((theta - 3)**2).sum())
-theta = pe.LBFGS().optimize(loss, np.zeros(2))
-```
-
-`JaxObjective(loss, jit=False)` disables compilation. JAX runs in double precision inside the call. The caller's precision setting is restored on return.
-
-Install `pyensmallen[gmm]` for `pe.GMM`, also available as `pe.EnsmallenEstimator`. Supply a JAX-compatible moment function returning one row per observation. Include a column of ones for an intercept.
-
-```python
-Z = np.column_stack((np.ones(len(X)), X[:, 0]))
-model = pe.GMM(pe.GMM.iv_moment).fit(Z, y, Z)
-print(model.theta_)
-```
-
-The default two-step estimator first minimizes with identity weights. It computes the inverse regularized second moment of the first fit's residual moments and holds it fixed for the second solve. Supply `weighting_matrix="identity"` or a square array to run a single step. `summary()` returns a pandas table, with bootstrap columns after `bootstrap_scores()` or `bootstrap_full()`.
+Each equality constraint takes the same arguments as `loss` and equals zero at a feasible solution. For automatic derivatives see [JAX](gmm.qmd#differentiate-a-loss). The [API reference](reference/index.qmd#optimizers) lists constructor defaults and specialized interfaces.

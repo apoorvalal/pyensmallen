@@ -1,8 +1,37 @@
-body {
-  line-height: 1.6;
-}
+body { line-height: 1.6; }
+.navbar-brand { font-weight: 700; letter-spacing: -0.02em; }
+main h1 { letter-spacing: -0.035em; }
+main h2 { letter-spacing: -0.02em; }
+main p, main li { text-wrap: pretty; }
+main pre.sourceCode { padding: 1em 1.1em; }
+main table { font-size: .94em; }
+main th { vertical-align: bottom; }
+main :is(p, li, td) code { white-space: normal; overflow-wrap: anywhere; }
+.timings main table { font-variant-numeric: tabular-nums; }
+main .solver { border-bottom: 1px solid var(--bs-border-color); margin: 0; }
+.solver summary { padding: .4rem .25rem; cursor: pointer; }
+.solver summary:hover, .solver summary:focus-visible { background: var(--bs-tertiary-bg); }
+.solver summary code { color: var(--bs-body-color); font-weight: 600; background: none; }
+.solver[open] summary code { color: var(--bs-link-color); }
+.solver pre { padding: .85rem 1rem; background: var(--bs-tertiary-bg); border-radius: .3rem; }
+.solver pre, .solver pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-.navbar-brand {
-  font-weight: 600;
-  letter-spacing: 0.02em;
+@media (max-width: 640px) {
+  main pre.sourceCode { padding: .9em .75em; font-size: .78rem; }
+  main pre.sourceCode code span { overflow-wrap: anywhere; }
+  main table { font-size: .84em; }
+  main .table > :not(caption) > * > * { padding: .4rem .23rem; }
+  .timings main table { font-size: clamp(.72rem, 3.4vw, .88rem); }
+  .timings main td { white-space: nowrap; }
+  .lookup main table, .lookup main tbody { display: block; }
+  .lookup main colgroup { display: none; }
+  .lookup main thead { position: absolute; clip-path: inset(100%); }
+  .lookup main tr { display: flex; flex-wrap: wrap; padding: .4rem 0; border-bottom: 1px solid var(--bs-border-color); }
+  .lookup main .table tbody td { border: 0; padding: .12rem 0; }
+  .lookup main td:last-child { flex-basis: 100%; }
+  .lookup main td:nth-child(2):not(:last-child)::before { content: " = "; white-space: pre; }
+  .lookup main td:first-child code { font-weight: 600; }
+}
+@media (max-width: 380px) {
+  main table { display: block; overflow-x: auto; font-size: .76rem; }
 }

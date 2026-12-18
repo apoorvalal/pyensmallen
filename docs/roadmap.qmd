@@ -2,129 +2,15 @@
 title: Roadmap
 ---
 
-# Econometrics and Supervised Learning Roadmap
-
-This document collects proposed functionality expansions for `pyensmallen`, based on the existing notebooks and current API surface.
-
-## Current Status
-
-The [estimator interface](estimators.qmd) covers linear, logistic, probit, multinomial logit, Poisson, negative binomial and Gamma regression. All seven support classical and robust inference, convergence diagnostics and optional L1 or L2 constraints. The [optimizer interface](optimizers.qmd) includes row-indexed mini-batches and an optional JAX objective adapter.
+The [estimators](estimators.qmd) now cover seven regressions, model-based and HC0 standard errors, and exact L1 or L2 constraints. The [optimizers](optimizers.qmd) support row-indexed mini-batches. [JAX and GMM](gmm.qmd) are optional.
 
 ## Open proposals
 
-### 1. Additional estimators
+- **Estimation.** Estimate negative binomial dispersion jointly with the slopes and add a Cox proportional hazards model.
+- **Regularization.** Fit elastic nets and regularization paths. Select the penalty by cross-validation.
+- **Inference.** Add clustered, HAC and HC1–HC3 standard errors, the delta method, marginal effects, likelihood-based tests and a bootstrap for regression models.
+- **Stochastic optimization.** Pass row indices to JAX objectives. Expose epoch callbacks for tracking loss and stopping early.
+- **Evaluation.** Replace the tuning loops in the notebooks with reusable train/test splits, K-fold and time-series validation, calibration checks and scoring functions.
+- **Tabular data.** Support formulas, categorical variables, sample weights and cluster IDs. Make the treatment of missing values explicit.
 
-A Cox proportional hazards model would extend the current regression classes to survival data. Negative binomial currently accepts a fixed dispersion parameter. Joint estimation of dispersion remains open.
-
-### 2. First-class regularization support
-
-Status:
-Partially complete. Exact L1 and L2 support is implemented for the core estimator classes. Mixed elastic net, regularization paths, and CV selection remain open.
-
-Add penalized estimation support across core models:
-
-- L1
-- L2
-- elastic net
-- regularization paths
-- cross-validated penalty selection
-
-This should work naturally with existing constrained optimization ideas already present in the package.
-
-Rationale:
-This is central to both supervised learning and modern econometrics, especially in high-dimensional settings.
-
-### 3. Autodiff
-
-`JaxObjective` adapts scalar losses to the native gradient interface. A future extension could accept batches described by row indices.
-
-### 4. Stochastic training
-
-`optimize_batches` supports mini-batches, row indexing, seeded shuffling and final short batches. Epoch callbacks, objective tracking and early stopping hooks remain open.
-
-### 5. Inference utilities beyond point estimation
-
-Status:
-Partially complete. Classical and robust sandwich covariance are available for all seven unregularized models. Clustered, HAC, tests, marginal effects, and bootstrap helpers remain open.
-
-Expand the econometrics side with reusable inference tools:
-
-- sandwich covariance
-- HC0-HC3 robust standard errors
-- clustered standard errors
-- HAC / Newey-West
-- Wald, likelihood-ratio, and score tests
-- delta method
-- marginal effects
-- bootstrap helpers for MLE models
-
-Rationale:
-The package already goes in this direction for GMM. Extending it to MLE models would make it much more useful for empirical work.
-
-### 6. Model selection and evaluation tools
-
-Status:
-Not started as library functionality.
-
-Add workflow-level evaluation and tuning utilities:
-
-- train / validation splitting
-- K-fold cross-validation
-- time-series cross-validation
-- standard supervised metrics
-- calibration diagnostics
-- hyperparameter search
-- early stopping support
-
-Metrics should include at least:
-
-- RMSE
-- MAE
-- log loss
-- AUC
-
-Rationale:
-Several notebooks currently hand-roll comparison and tuning logic that should live in the library.
-
-### 7. Higher-level causal and panel estimators
-
-Status:
-Still mostly out of scope for this repo; the sibling `synthlearners` repository remains the main home for panel estimators.
-
-Potential estimator layer additions include:
-
-- `SyntheticControl`
-- balancing weights estimators
-- ridge-augmented synthetic control
-- matrix-completion synthetic control
-- DiD and event-study estimators
-- IV / 2SLS / LIML
-- doubly robust or orthogonal-score estimators
-
-Rationale:
-This is a natural applied econometrics extension, though a substantial part of this already exists in the sibling `synthlearners` repository.
-
-### 8. Formula and DataFrame ergonomics
-
-Status:
-Not started.
-
-Improve usability for empirical workflows:
-
-- formula interface
-- automatic intercept handling
-- categorical encoding
-- missing-data policy
-- sample weights
-- grouped / clustered identifiers
-- pandas-friendly summaries
-
-Rationale:
-Econometrics users often work from tabular data first, not prebuilt dense matrices.
-
-## Repo Boundary
-
-Current working assumption:
-
-- `pyensmallen` should focus on optimization primitives, reusable objectives, supervised estimators, autodiff integration, and inference utilities.
-- `synthlearners` should remain the home for most panel and synthetic-control estimators, while depending on `pyensmallen` where useful.
+IV, LIML and orthogonal scores fit the scope of this package. Keep panel estimators and synthetic control in `synthlearners`, using `pyensmallen` for optimization where useful.

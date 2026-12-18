@@ -1,102 +1,27 @@
 ---
-title: Benchmarks
+title: Fit times
+body-classes: timings
 ---
 
-```{python}
-#| echo: false
-import pandas as pd
+In the March 2025 benchmark, fitting logit with 10 million rows and 20 regressors took **3.34 seconds** with pyensmallen, **11.36 seconds** with statsmodels and **62.13 seconds** with SciPy. These are median times over 20 simulated datasets per setting.
 
-summary = pd.read_csv("../paper/benchmark_summary.csv")
+## Ten million observations
 
-wide = summary.pivot_table(
-    index=["Model", "n_samples", "n_features"],
-    columns="Library",
-    values="Avg Time (s)",
-).reset_index()
+For each model with *k* regressors, the table gives **median seconds** across all 20 attempts. The count in parentheses is the number of fits with a root mean squared error below 0.01 across the coefficients, measured against their true values.
 
-for lhs, rhs in [("scipy", "pyensmallen"), ("statsmodels", "pyensmallen")]:
-    if lhs in wide.columns and rhs in wide.columns:
-        wide[f"{lhs}_speedup"] = wide[lhs] / wide[rhs]
+| Model | *k* | pyensmallen | SciPy | statsmodels |
+|:---|---:|---:|---:|---:|
+| Linear | 5 | 0.46 (20) | 1.78 (20) | 1.22 (20) |
+| Logit | 5 | 2.25 (20) | 23.87 (20) | 6.00 (20) |
+| Poisson | 5 | 4.87 (20) | 1.85 (8) | 8.49 (20) |
+| Linear | 20 | 2.75 (20) | 24.59 (20) | 9.03 (20) |
+| Logit | 20 | 3.34 (20) | 62.13 (20) | 11.36 (20) |
+| Poisson | 20 | 3.80 (20) | 30.37 (19) | 63.84 (3) |
 
-speedup_cols = [
-    col
-    for col in ["Model", "n_samples", "n_features", "scipy_speedup", "statsmodels_speedup"]
-    if col in wide.columns
-]
+For Poisson with five regressors, SciPy had the shortest median time but only eight fits met the accuracy threshold. With twenty regressors, seven statsmodels fits returned nonfinite coefficients.
 
-speedups = wide[speedup_cols].copy()
-for col in ["scipy_speedup", "statsmodels_speedup"]:
-    if col in speedups.columns:
-        speedups[col] = speedups[col].round(2)
+## What was timed
 
-representative = speedups.loc[
-    (speedups["n_samples"] == 10_000_000) & (speedups["n_features"] == 20)
-].copy()
+The [benchmark script](https://github.com/apoorvalal/pyensmallen/blob/v1.0.1/paper/benchmark_performance.py) times a direct `L_BFGS` solve with a NumPy objective, SciPy's `minimize` with a separate gradient, and the corresponding statsmodels fit. Data generation happens before the timer starts. The experiment predates the 1.0.1 estimator interface and its default covariance calculations.
 
-if not representative.empty:
-    representative["n_samples"] = representative["n_samples"].map(lambda x: f"{int(x):,}")
-    representative = representative.rename(
-        columns={
-            "n_samples": "Samples",
-            "n_features": "Features",
-            "scipy_speedup": "vs SciPy",
-            "statsmodels_speedup": "vs statsmodels",
-        }
-    )
-
-fastest = (
-    summary.loc[summary["Is Fastest"].fillna(False), ["Model", "n_samples", "n_features", "Library"]]
-    .sort_values(["Model", "n_samples", "n_features"])
-    .reset_index(drop=True)
-)
-```
-
-`pyensmallen` is built for the regime where mainstream Python estimation stacks start to drag: large samples, repeated model fits, and inference workflows that require resampling or repeated solves.
-
-Across linear, logistic, and Poisson regression, the basic pattern is consistent: as the problem gets larger, `pyensmallen` tends to pull away from SciPy and statsmodels rather than merely keeping pace.
-
-## Headline results
-
-At 10 million observations and 20 features:
-
-```{python}
-#| echo: false
-representative
-```
-
-That is the practical story. The time saved on point estimation can be spent on bootstrap inference, specification search, cross-validation, and sensitivity analysis.
-
-## Runtime scaling
-
-![](assets/benchmark_time.png)
-
-Benchmarks span sample sizes from 1,000 to 10,000,000 observations and both low- and moderate-dimensional settings. The slope separation matters more than any single point estimate: the larger the problem, the larger the payoff from using a faster optimizer stack.
-
-## Convergence behavior
-
-![](assets/benchmark_conv.png)
-
-Speed only matters if the optimizer still lands on the same solution. The convergence comparisons show that the runtime gains are not coming from a loose stopping rule or low-quality fit.
-
-## Full benchmark grid
-
-The full grid below reports multiplicative speedups relative to SciPy and statsmodels across all benchmark configurations.
-
-```{python}
-#| echo: false
-speedups
-```
-
-## Fastest method by configuration
-
-```{python}
-#| echo: false
-fastest
-```
-
-## Why this matters
-
-- Linear regression is especially notable because `statsmodels` uses a closed-form estimator, yet `pyensmallen` remains highly competitive and often faster at scale.
-- Logistic regression shows the cleanest large-sample advantage relative to SciPy and statsmodels.
-- Poisson regression has the most uneven competitor behavior, which makes `pyensmallen`'s combination of speed and stable optimization especially useful.
-- In practical terms, these runtimes make bootstrap-based inference much more realistic on large datasets.
+The [trial data](https://github.com/apoorvalal/pyensmallen/blob/v1.0.1/paper/benchmark_results_20250331_215345.json) cover 1,000 to 10 million observations. The three methods did not record a common convergence flag.
