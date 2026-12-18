@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Notebooks – pyensmallen</title>
+<title>Worked examples – pyensmallen</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -25,41 +25,6 @@ ul.task-list li input[type="checkbox"] {
   width: 0.8em;
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
-}
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
 </style>
 
@@ -317,6 +282,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span class="menu-text">JAX &amp; GMM</span></a>
   </li>  
   <li class="nav-item">
+    <a class="nav-link active" href="./notebooks.html" aria-current="page"> 
+<span class="menu-text">Examples</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link" href="./benchmarks.html"> 
 <span class="menu-text">Benchmarks</span></a>
   </li>  
@@ -348,8 +317,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#estimation-and-inference" id="toc-estimation-and-inference" class="nav-link active" data-scroll-target="#estimation-and-inference">Estimation and inference</a></li>
+  <li><a href="#choosing-an-optimizer" id="toc-choosing-an-optimizer" class="nav-link" data-scroll-target="#choosing-an-optimizer">Choosing an optimizer</a></li>
+  <li><a href="#from-the-original-notebooks" id="toc-from-the-original-notebooks" class="nav-link" data-scroll-target="#from-the-original-notebooks">From the original notebooks</a></li>
+  </ul>
+</nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
@@ -357,7 +334,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Notebooks</h1>
+<h1 class="title">Worked examples</h1>
 </div>
 
 
@@ -374,42 +351,33 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>These links open the original notebooks on GitHub. For the current estimator interface, start with the <a href="./estimators.html">regression guide</a>.</p>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th style="text-align: left;">Example</th>
-<th style="text-align: left;">What to look for</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><a href="https://github.com/apoorvalal/pyensmallen/blob/master/notebooks/example.ipynb">Regression losses</a></td>
-<td style="text-align: left;">Linear, logistic and Poisson objectives passed directly to L-BFGS</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><a href="https://github.com/apoorvalal/pyensmallen/blob/master/notebooks/banana.ipynb">Rosenbrock’s function</a></td>
-<td style="text-align: left;">How L-BFGS and Adam variants approach the same minimum</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><a href="https://github.com/apoorvalal/pyensmallen/blob/master/notebooks/regularization_comparison.ipynb">Regularization</a></td>
-<td style="text-align: left;">Prediction error as the L1 or L2 radius changes</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><a href="https://github.com/apoorvalal/pyensmallen/blob/master/notebooks/gmm.ipynb">GMM</a></td>
-<td style="text-align: left;">Linear IV, logit moments and the score bootstrap</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><a href="https://github.com/apoorvalal/pyensmallen/blob/master/notebooks/autodiff_mnl.ipynb">Multinomial logit</a></td>
-<td style="text-align: left;">A custom JAX loss with ensmallen and Optax</td>
-</tr>
-</tbody>
-</table>
-<p>From a <a href="https://github.com/apoorvalal/pyensmallen/blob/master/CONTRIBUTING.md">source checkout</a>, install the comparison libraries and start Jupyter.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> pip install <span class="st">'.[full,gmm]'</span> optax</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">.venv/bin/python</span> <span class="at">-m</span> jupyter lab</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="estimation-and-inference" class="level2">
+<h2 class="anchored" data-anchor-id="estimation-and-inference">Estimation and inference</h2>
+<p><a href="./notebooks/autodiff_mnl.html"><strong>Multinomial logit with JAX</strong></a><br>
+Four choices and ten regressors give 40 coefficients. Why estimate only 30? Write the likelihood once, fit it with L-BFGS and Optax’s Adam, then change the reference class to compare the results with <code>MultinomialLogit</code>.</p>
+<p><a href="./notebooks/gmm.html"><strong>The score bootstrap for GMM</strong></a><br>
+A full bootstrap refits the IV model on every draw. Work out the first score draw by hand, compare both methods on the same 100 resamples, then use a nonlinear logit moment condition.</p>
+</section>
+<section id="choosing-an-optimizer" class="level2">
+<h2 class="anchored" data-anchor-id="choosing-an-optimizer">Choosing an optimizer</h2>
+<ul>
+<li>Fit <a href="./notebooks/example.html">three regressions with L-BFGS</a> and check each estimate against the coefficients used to simulate the data.</li>
+<li>Start L-BFGS and five Adam variants at the same point on <a href="./notebooks/banana.html">Rosenbrock’s banana</a>. How close do they get to the minimum?</li>
+<li>Trace test error under <a href="./notebooks/regularization_comparison.html">L1 and L2 constraints</a> with 120 predictors and 200 training rows. Compare the paths with scikit-learn’s ridge and lasso fits.</li>
+</ul>
+</section>
+<section id="from-the-original-notebooks" class="level2">
+<h2 class="anchored" data-anchor-id="from-the-original-notebooks">From the original notebooks</h2>
+<p><a href="./notebooks/synth.html"><strong>Balancing weights for panel data</strong></a><br>
+Can you tell which synthetic control will predict well by looking at the pre-treatment fit? Compare the weights and follow the experiment through 1,000 simulated panels.</p>
+<p><a href="./notebooks/likelihoods.html"><strong>Handwritten losses and estimator classes</strong></a><br>
+Read the two likelihood notebooks side by side. See which parts of fitting the model move into <code>.fit()</code> and why the placement of a single multiplication matters for memory.</p>
+<p><a href="./notebooks/compare_r.html"><strong>The same models in R</strong></a><br>
+Use <code>lm</code> and <code>glm</code> to fit the three models with the same intercept convention as the Python examples.</p>
+<p>The first five notebooks include outputs from pyensmallen 1.0.1. The last three pages use the original notebooks’ code and saved results. For fit times on matched samples, see the <a href="./benchmarks.html">four-package benchmark</a>.</p>
 
 
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -948,8 +916,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div class="nav-footer-right">
       <ul class="footer-items list-unstyled">
     <li class="nav-item">
-    <a class="nav-link active" href="./notebooks.html" aria-current="page">
-<p>Notebooks</p>
+    <a class="nav-link" href="./notebooks.html">
+<p>Worked examples</p>
 </a>
   </li>  
     <li class="nav-item">

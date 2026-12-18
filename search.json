@@ -35,25 +35,165 @@
     "text": "Optional interfaces\n\n\n\n\n\n\n\nCall\nPurpose\n\n\n\n\nJaxObjective(loss, jit=True)\nDifferentiate a scalar JAX loss for a smooth optimizer.\n\n\nGMM(moment_cond, weighting_matrix=\"optimal\")\nCreate a two-step estimator. Also named EnsmallenEstimator.\n\n\nGMM.iv_moment(Z, y, X, beta)\nReturn the linear IV moments, one row per observation.\n\n\nfit(Z, y, X, verbose=False)\nFit the moment model. Read theta_, W_ and std_errors_ from the result.\n\n\nsummary(prec=4, param_names=None)\nReturn a pandas table with estimates, tests and 95% intervals.\n\n\nbootstrap_scores(n_bootstrap=1000, seed=None, verbose=False)\nResample scores at the estimate.\n\n\nbootstrap_full(n_bootstrap=1000, seed=None, batch_size=50, verbose=False)\nRefit on resampled observations.\n\n\n\nBoth bootstrap methods return standard errors and populate bootstrap_thetas_ and bootstrap_std_errors_. See the IV example."
   },
   {
+    "objectID": "notebooks/likelihoods.html",
+    "href": "notebooks/likelihoods.html",
+    "title": "Handwritten losses and estimator classes",
+    "section": "",
+    "text": "I wrote the same comparison twice, first with my own objective functions and then with the estimator classes. Switch tabs to compare the corresponding cells. The original class names still work."
+  },
+  {
+    "objectID": "notebooks/likelihoods.html#least-squares",
+    "href": "notebooks/likelihoods.html#least-squares",
+    "title": "Handwritten losses and estimator classes",
+    "section": "Least squares",
+    "text": "Least squares\n\nObjectiveEstimator\n\n\n\n\ndef linear_objective(params, gradient, X, y):\n    params = params.reshape(-1, 1)\n    residuals = X @ params - y.reshape(-1, 1)\n    objective = np.sum(residuals**2)\n    grad = 2 * X.T @ residuals\n    gradient[:] = grad.flatten()\n    return objective\n\nlinear_start = np.random.rand(k)\n\n\nstart_time = time.time()\noptimizer = pyensmallen.L_BFGS()\nresult_linear_ens = optimizer.optimize(\n    lambda params, gradient: linear_objective(params, gradient, X_linear, y_linear),\n    linear_start,\n)\nend_time = time.time()\nensmallen_linear_time = end_time - start_time\nprint(f\"pyensmallen linear regression time: {ensmallen_linear_time:.6f} seconds\")\n\n\n\n\n\n\nlinear_model = pyensmallen.LinearRegression(fit_intercept=False)\n\n\nstart_time = time.time()\nlinear_model.fit(X_linear, y_linear)\nend_time = time.time()\nresult_linear_ens = linear_model.coef_\nensmallen_linear_time = end_time - start_time\nprint(f\"pyensmallen linear regression time: {ensmallen_linear_time:.6f} seconds\")\n\n\n\n\n\nLook at 2 * X.T @ residuals in the gradient. Python scales the whole design matrix before multiplying it by the residuals. Move the parentheses to 2 * (X.T @ residuals) and it scales one number per regressor. That’s how the current linear_obj computes the gradient."
+  },
+  {
+    "objectID": "notebooks/likelihoods.html#logit",
+    "href": "notebooks/likelihoods.html#logit",
+    "title": "Handwritten losses and estimator classes",
+    "section": "Logit",
+    "text": "Logit\n\nObjectiveEstimator\n\n\n\n\ndef logistic_objective(params, gradient, X, y):\n    z = X @ params\n    h = expit(z)\n    objective = -np.sum(y * np.log(h) + (1 - y) * np.log1p(-h))\n    if np.isnan(objective):\n        objective = np.inf\n    grad = X.T @ (h - y)\n    gradient[:] = grad\n    return objective\n\nlogistic_start = np.random.rand(k)\n\n\nstart_time = time.time()\nX_logistic2 = np.ascontiguousarray(\n    X_logistic\n)  # Ensure C-contiguous array for better performance\ny_logistic2 = y_logistic.ravel()\n\noptimizer = pyensmallen.L_BFGS()\nresult_logistic_ens = optimizer.optimize(\n    lambda params, gradient: logistic_objective(\n        params, gradient, X_logistic2, y_logistic2\n    ),\n    logistic_start,\n)\nend_time = time.time()\nensmallen_logistic_time = end_time - start_time\nprint(f\"pyensmallen logistic regression time: {ensmallen_logistic_time:.6f} seconds\")\n\n\n\n\n\n\nlogistic_model = pyensmallen.LogisticRegression(fit_intercept=False)\n\n\nstart_time = time.time()\nX_logistic2 = np.ascontiguousarray(\n    X_logistic\n)  # Ensure C-contiguous array for better performance\ny_logistic2 = y_logistic.ravel()\n\nlogistic_model.fit(X_logistic2, y_logistic2)\nend_time = time.time()\nresult_logistic_ens = logistic_model.coef_\nensmallen_logistic_time = end_time - start_time\nprint(f\"pyensmallen logistic regression time: {ensmallen_logistic_time:.6f} seconds\")\n\n\n\n\n\nFor large positive predictors, a fitted probability can round to one. The handwritten likelihood then evaluates log(0). The current logistic_obj evaluates the same loss with np.logaddexp to avoid taking logs of rounded probabilities."
+  },
+  {
+    "objectID": "notebooks/likelihoods.html#poisson",
+    "href": "notebooks/likelihoods.html#poisson",
+    "title": "Handwritten losses and estimator classes",
+    "section": "Poisson",
+    "text": "Poisson\n\nObjectiveEstimator\n\n\n\n\ndef poisson_objective(params, gradient, X, y):\n    params = params.reshape(-1, 1)\n    y = y.reshape(-1, 1)\n    Xbeta = X @ params\n    lambda_ = np.exp(Xbeta)\n    objective = np.sum(lambda_ - np.multiply(y, np.log(lambda_)))\n    # Compute the gradient\n    grad = X.T @ (lambda_ - y)\n    gradient[:] = grad.ravel()\n    return objective\n\npoisson_start = np.random.rand(k)\n\n\nstart_time = time.time()\noptimizer = pyensmallen.L_BFGS()\nresult_poisson_ens = optimizer.optimize(\n    lambda params, gradient: poisson_objective(params, gradient, X_poisson, y_poisson),\n    poisson_start,\n)\nend_time = time.time()\nensmallen_poisson_time = end_time - start_time\nprint(f\"pyensmallen poisson regression time: {ensmallen_poisson_time:.6f} seconds\")\n\n\n\n\n\n\npoisson_model = pyensmallen.PoissonRegression(fit_intercept=False)\n\n\nstart_time = time.time()\npoisson_model.fit(X_poisson, y_poisson)\nend_time = time.time()\nresult_poisson_ens = poisson_model.coef_\nensmallen_poisson_time = end_time - start_time\nprint(f\"pyensmallen poisson regression time: {ensmallen_poisson_time:.6f} seconds\")\n\n\n\n\n\nAll three estimator calls use fit_intercept=False because the simulations have no intercept. The same convention in R is y ~ -1 + X. To compare timings, use the matched benchmark."
+  },
+  {
+    "objectID": "notebooks/regularization_comparison.html",
+    "href": "notebooks/regularization_comparison.html",
+    "title": "L1 and L2 constraints on a sparse regression",
+    "section": "",
+    "text": "Download notebook · All examples\nWith 12 active regressors out of 120, how much do we gain by encouraging sparsity? I’ll compare constrained fits with ridge and lasso on the same training and test samples.\nInstall pyensmallen, scikit-learn, pandas and seaborn to run this notebook.\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport seaborn as sns\nfrom scipy.special import expit\nfrom sklearn.linear_model import Lasso, LogisticRegression as SkLogit, PoissonRegressor, Ridge\nfrom sklearn.metrics import (\n    accuracy_score,\n    log_loss,\n    mean_poisson_deviance,\n    mean_squared_error,\n)\n\nimport pyensmallen as pe\n\nsns.set_theme(style=\"whitegrid\")\nrng = np.random.default_rng(12345)"
+  },
+  {
+    "objectID": "notebooks/regularization_comparison.html#the-same-constraint-across-estimators",
+    "href": "notebooks/regularization_comparison.html#the-same-constraint-across-estimators",
+    "title": "L1 and L2 constraints on a sparse regression",
+    "section": "The same constraint across estimators",
+    "text": "The same constraint across estimators\nAt alpha=0, the default solver is L-BFGS. With positive alpha, Frank-Wolfe constrains the coefficient vector, including the intercept, to a ball of radius 1 / alpha. Set l1_ratio to 0 for L2 or 1 for L1.\nFirst compare the three regressions with the corresponding scikit-learn models on a common metric.\n\nrows = []\n\n# Linear regression: compare against scikit-learn Lasso.\nn_linear, p_linear = 600, 12\nX_linear = rng.normal(size=(n_linear, p_linear))\nbeta_linear = np.zeros(p_linear)\nbeta_linear[:4] = np.array([1.0, -0.75, 0.5, 0.25])\ny_linear = 0.4 + X_linear @ beta_linear + rng.normal(scale=0.7, size=n_linear)\n\nalpha_linear = 0.5\npy_linear = pe.LinearRegression(alpha=alpha_linear, l1_ratio=1.0).fit(X_linear, y_linear)\nsk_linear = Lasso(alpha=alpha_linear, fit_intercept=True, max_iter=10000, tol=1e-6).fit(X_linear, y_linear)\n\nfor library, model in [(\"pyensmallen\", py_linear), (\"scikit-learn\", sk_linear)]:\n    rows.append(\n        {\n            \"estimator\": \"LinearRegression\",\n            \"library\": library,\n            \"regularization\": \"L1\",\n            \"metric\": \"train MSE\",\n            \"value\": mean_squared_error(y_linear, model.predict(X_linear)),\n            \"coef_norm\": np.linalg.norm(model.coef_, 1),\n            \"optimizer\": getattr(model, \"optimizer_name_\", \"coordinate descent\"),\n        }\n    )\n\n# Logistic regression: compare against scikit-learn's l2-regularized logit.\nX_logit = rng.normal(size=(800, 3))\neta = -0.3 + X_logit @ np.array([1.2, -0.9, 0.6])\np_logit = expit(eta)\ny_logit = rng.binomial(1, p_logit)\n\nalpha_logit = 0.25\npy_logit = pe.LogisticRegression(alpha=alpha_logit, l1_ratio=0.0).fit(X_logit, y_logit)\nsk_logit = SkLogit(C=1.0 / alpha_logit, solver=\"lbfgs\", fit_intercept=True, max_iter=5000).fit(X_logit, y_logit)\n\nfor library, model, probs in [\n    (\"pyensmallen\", py_logit, py_logit.predict_proba(X_logit)[:, 1]),\n    (\"scikit-learn\", sk_logit, sk_logit.predict_proba(X_logit)[:, 1]),\n]:\n    rows.append(\n        {\n            \"estimator\": \"LogisticRegression\",\n            \"library\": library,\n            \"regularization\": \"L2\",\n            \"metric\": \"log loss\",\n            \"value\": log_loss(y_logit, probs),\n            \"coef_norm\": np.linalg.norm(model.coef_),\n            \"optimizer\": getattr(model, \"optimizer_name_\", \"lbfgs\"),\n        }\n    )\n    rows.append(\n        {\n            \"estimator\": \"LogisticRegression\",\n            \"library\": library,\n            \"regularization\": \"L2\",\n            \"metric\": \"accuracy\",\n            \"value\": accuracy_score(y_logit, (probs &gt;= 0.5).astype(int)),\n            \"coef_norm\": np.linalg.norm(model.coef_),\n            \"optimizer\": getattr(model, \"optimizer_name_\", \"lbfgs\"),\n        }\n    )\n\n# Poisson regression: compare against scikit-learn PoissonRegressor.\nX_pois = rng.normal(size=(800, 3))\nmu = np.exp(0.2 + X_pois @ np.array([0.3, -0.2, 0.15]))\ny_pois = rng.poisson(mu)\n\nalpha_pois = 0.25\npy_pois = pe.PoissonRegression(alpha=alpha_pois, l1_ratio=0.0).fit(X_pois, y_pois)\nsk_pois = PoissonRegressor(alpha=alpha_pois, fit_intercept=True, max_iter=5000).fit(X_pois, y_pois)\n\nfor library, model, preds in [\n    (\"pyensmallen\", py_pois, py_pois.predict(X_pois)),\n    (\"scikit-learn\", sk_pois, sk_pois.predict(X_pois)),\n]:\n    rows.append(\n        {\n            \"estimator\": \"PoissonRegression\",\n            \"library\": library,\n            \"regularization\": \"L2\",\n            \"metric\": \"mean Poisson deviance\",\n            \"value\": mean_poisson_deviance(y_pois, np.clip(preds, 1e-8, None)),\n            \"coef_norm\": np.linalg.norm(model.coef_),\n            \"optimizer\": getattr(model, \"optimizer_name_\", \"lbfgs\"),\n        }\n    )\n\nshared_api_results = pd.DataFrame(rows)\nshared_api_results\n\n\n\n\n\n\n\n\nestimator\nlibrary\nregularization\nmetric\nvalue\ncoef_norm\noptimizer\n\n\n\n\n0\nLinearRegression\npyensmallen\nL1\ntrain MSE\n0.660205\n1.827349\nFrankWolfe\n\n\n1\nLinearRegression\nscikit-learn\nL1\ntrain MSE\n1.336264\n0.748089\ncoordinate descent\n\n\n2\nLogisticRegression\npyensmallen\nL2\nlog loss\n0.498372\n1.620701\nFrankWolfe\n\n\n3\nLogisticRegression\npyensmallen\nL2\naccuracy\n0.765000\n1.620701\nFrankWolfe\n\n\n4\nLogisticRegression\nscikit-learn\nL2\nlog loss\n0.498372\n1.618707\nlbfgs\n\n\n5\nLogisticRegression\nscikit-learn\nL2\naccuracy\n0.765000\n1.618707\nlbfgs\n\n\n6\nPoissonRegression\npyensmallen\nL2\nmean Poisson deviance\n1.174346\n0.424745\nFrankWolfe\n\n\n7\nPoissonRegression\nscikit-learn\nL2\nmean Poisson deviance\n1.180530\n0.359993\nlbfgs"
+  },
+  {
+    "objectID": "notebooks/regularization_comparison.html#test-error-with-120-predictors-and-200-training-rows",
+    "href": "notebooks/regularization_comparison.html#test-error-with-120-predictors-and-200-training-rows",
+    "title": "L1 and L2 constraints on a sparse regression",
+    "section": "Test error with 120 predictors and 200 training rows",
+    "text": "Test error with 120 predictors and 200 training rows\nOnly 12 predictors have nonzero coefficients. Sweep the same numerical grid in both libraries. For pyensmallen each value controls the radius. For ridge and lasso it sets the penalty. Compare the shapes of the curves and the lowest test error on each path.\n\nn_train, n_test, p = 200, 2000, 120\nn_active = 12\nalpha_grid = np.logspace(-2, 1.2, 12)\n\nX_train = rng.normal(size=(n_train, p))\nX_test = rng.normal(size=(n_test, p))\n\nbeta_true = np.zeros(p)\nactive = rng.choice(p, size=n_active, replace=False)\nbeta_true[active] = rng.normal(loc=0.0, scale=1.5, size=n_active)\nintercept_true = 0.5\n\ny_train = intercept_true + X_train @ beta_true + rng.normal(scale=1.0, size=n_train)\ny_test = intercept_true + X_test @ beta_true + rng.normal(scale=1.0, size=n_test)\n\nprint(f\"train shape: {X_train.shape}, test shape: {X_test.shape}\")\nprint(f\"nonzero coefficients: {n_active}\")\n\ntrain shape: (200, 120), test shape: (2000, 120)\nnonzero coefficients: 12\n\n\n\nrows = []\n\nfor alpha in alpha_grid:\n    py_l2 = pe.LinearRegression(alpha=float(alpha), l1_ratio=0.0).fit(X_train, y_train)\n    py_l1 = pe.LinearRegression(alpha=float(alpha), l1_ratio=1.0).fit(X_train, y_train)\n    sk_ridge = Ridge(alpha=float(alpha), fit_intercept=True).fit(X_train, y_train)\n    sk_lasso = Lasso(alpha=float(alpha), fit_intercept=True, max_iter=10000, tol=1e-6).fit(X_train, y_train)\n\n    for model_name, model, penalty in [\n        (\"pyensmallen-l2\", py_l2, \"l2\"),\n        (\"pyensmallen-l1\", py_l1, \"l1\"),\n        (\"sklearn-ridge\", sk_ridge, \"l2\"),\n        (\"sklearn-lasso\", sk_lasso, \"l1\"),\n    ]:\n        rows.append(\n            {\n                \"alpha\": alpha,\n                \"model\": model_name,\n                \"penalty\": penalty,\n                \"train_mse\": mean_squared_error(y_train, model.predict(X_train)),\n                \"test_mse\": mean_squared_error(y_test, model.predict(X_test)),\n                \"coef_l1\": np.linalg.norm(model.coef_, 1),\n                \"coef_l2\": np.linalg.norm(model.coef_, 2),\n            }\n        )\n\nresults = pd.DataFrame(rows)\nresults.head()\n\n\n\n\n\n\n\n\nalpha\nmodel\npenalty\ntrain_mse\ntest_mse\ncoef_l1\ncoef_l2\n\n\n\n\n0\n0.010000\npyensmallen-l2\nl2\n0.385634\n2.438730\n26.097389\n5.367014\n\n\n1\n0.010000\npyensmallen-l1\nl1\n0.565857\n2.299278\n22.159840\n5.292871\n\n\n2\n0.010000\nsklearn-ridge\nl2\n0.297860\n2.427721\n26.179356\n5.403925\n\n\n3\n0.010000\nsklearn-lasso\nl1\n0.331483\n1.656856\n22.333471\n5.330794\n\n\n4\n0.019539\npyensmallen-l2\nl2\n0.320317\n2.424708\n26.124006\n5.380519\n\n\n\n\n\n\n\n\nbest_by_model = (\n    results.sort_values(\"test_mse\")\n    .groupby(\"model\", as_index=False)\n    .first()[[\"model\", \"alpha\", \"train_mse\", \"test_mse\", \"coef_l1\", \"coef_l2\"]]\n    .sort_values(\"test_mse\")\n)\nbest_by_model\n\n\n\n\n\n\n\n\nmodel\nalpha\ntrain_mse\ntest_mse\ncoef_l1\ncoef_l2\n\n\n\n\n2\nsklearn-lasso\n0.074598\n0.662303\n1.202322\n17.055005\n5.084258\n\n\n0\npyensmallen-l1\n0.038178\n0.345681\n1.778003\n22.730059\n5.281831\n\n\n3\nsklearn-ridge\n1.087336\n0.300220\n2.418005\n25.950701\n5.322411\n\n\n1\npyensmallen-l2\n0.074598\n0.299192\n2.418764\n26.050367\n5.359599\n\n\n\n\n\n\n\n\nfig, axes = plt.subplots(1, 2, figsize=(13, 4.5), sharey=True)\n\ncurve_specs = [\n    (\"l2\", [(\"pyensmallen-l2\", \"pyensmallen\", \"o\"), (\"sklearn-ridge\", \"scikit-learn\", \"s\")], \"L2 regularization\"),\n    (\"l1\", [(\"pyensmallen-l1\", \"pyensmallen\", \"o\"), (\"sklearn-lasso\", \"scikit-learn\", \"s\")], \"L1 regularization\"),\n]\n\nfor ax, (penalty, curves, title) in zip(axes, curve_specs):\n    panel = results.loc[results[\"penalty\"] == penalty]\n    for model_name, label, marker in curves:\n        curve = panel.loc[panel[\"model\"] == model_name].sort_values(\"alpha\")\n        ax.plot(\n            curve[\"alpha\"],\n            curve[\"test_mse\"],\n            marker=marker,\n            linewidth=2,\n            label=label,\n        )\n    ax.set_xscale(\"log\")\n    ax.set_title(title)\n    ax.set_xlabel(\"regularization strength\")\n    ax.grid(True, alpha=0.3)\n\naxes[0].set_ylabel(\"test MSE\")\naxes[0].legend(frameon=True)\naxes[1].legend(frameon=True)\nfig.suptitle(\"Out-of-sample MSE path on a sparse moderate-p/n problem\", y=1.03)\nfig.tight_layout()\nplt.show()"
+  },
+  {
+    "objectID": "notebooks/regularization_comparison.html#reading-the-paths",
+    "href": "notebooks/regularization_comparison.html#reading-the-paths",
+    "title": "L1 and L2 constraints on a sparse regression",
+    "section": "Reading the paths",
+    "text": "Reading the paths\nOn these data the lowest test MSE is 1.78 for the L1 constraint and 2.42 for L2. The lasso gets down to 1.20. To choose a tuning parameter for a new sample, reserve a validation set for that choice and evaluate the selected model once on the test set."
+  },
+  {
+    "objectID": "notebooks/example.html",
+    "href": "notebooks/example.html",
+    "title": "Three regressions with L-BFGS",
+    "section": "",
+    "text": "Download notebook · All examples\nUse one optimizer for least squares, binary logit and Poisson regression. Each example prints the coefficients used to generate the response, followed by the estimates. The design has no constant column.\nInstall pyensmallen and scipy to run this notebook.\nimport numpy as np\nimport pyensmallen as pe\nnp.random.seed(42)\nn, k = 1_000_000, 20\n\n# Linear Regression Data\nX_linear = np.random.randn(n, k)\nprint(true_params_linear := np.random.rand(k))\ny_linear = X_linear @ true_params_linear\n\n[0.51639859 0.94598022 0.23380001 0.55162275 0.97811966 0.24254699\n 0.64702478 0.70271041 0.26476461 0.77362184 0.7817448  0.36874977\n 0.72697004 0.06518613 0.72705723 0.38967364 0.03826155 0.39386005\n 0.0438693  0.72142769]"
+  },
+  {
+    "objectID": "notebooks/example.html#linear-regression",
+    "href": "notebooks/example.html#linear-regression",
+    "title": "Three regressions with L-BFGS",
+    "section": "Linear Regression",
+    "text": "Linear Regression\n\npyensmallen\n\n%%time\nlinear_start = np.random.rand(k)\n\noptimizer = pe.L_BFGS()\nresult_linear_ens = optimizer.optimize(\n    lambda params, gradient: pe.losses.linear_obj(params, gradient, X_linear, y_linear),\n    linear_start,\n)\nresult_linear_ens\n\nCPU times: user 84 ms, sys: 3.11 ms, total: 87.1 ms\nWall time: 90.6 ms\n\n\narray([0.51639859, 0.94598022, 0.23380001, 0.55162275, 0.97811966,\n       0.24254699, 0.64702478, 0.70271041, 0.26476461, 0.77362184,\n       0.7817448 , 0.36874977, 0.72697004, 0.06518613, 0.72705723,\n       0.38967364, 0.03826155, 0.39386005, 0.0438693 , 0.72142769])"
+  },
+  {
+    "objectID": "notebooks/example.html#logistic-regression",
+    "href": "notebooks/example.html#logistic-regression",
+    "title": "Three regressions with L-BFGS",
+    "section": "Logistic Regression",
+    "text": "Logistic Regression\n\nfrom scipy.special import expit\n\n\n# Logistic Regression Data\nn, k = 10_000, 20\nX_logistic = np.random.randn(n, k)\nprint(true_params_logistic := np.random.rand(k))\np = expit(X_logistic @ true_params_logistic)\ny_logistic = np.random.binomial(1, p)\n\n[0.89732722 0.75831337 0.56717163 0.34694649 0.80717784 0.58244036\n 0.87299492 0.41850594 0.1207063  0.98533514 0.94064507 0.7165698\n 0.34148517 0.21317874 0.24622957 0.77088703 0.99525454 0.92697675\n 0.85896413 0.96032642]\n\n\n\npyensmallen\n\n%%time\nlogistic_start = np.random.rand(k)\nX_logistic2 = np.ascontiguousarray(\n    X_logistic\n)  # Ensure C-contiguous array for better performance\ny_logistic2 = y_logistic.ravel()\n\noptimizer = pe.L_BFGS()\nresult_logistic_ens = optimizer.optimize(\n    lambda params, gradient: pe.losses.logistic_obj(\n        params, gradient, X_logistic2, y_logistic2\n    ),\n    logistic_start,\n)\nresult_logistic_ens\n\nCPU times: user 3.6 ms, sys: 61 μs, total: 3.66 ms\nWall time: 3.48 ms\n\n\narray([0.91787916, 0.78073762, 0.60735961, 0.36399418, 0.72193698,\n       0.59354801, 0.85939579, 0.36224349, 0.13497476, 0.9933936 ,\n       0.94503475, 0.6627938 , 0.35080571, 0.24550555, 0.23167949,\n       0.781631  , 0.95323063, 0.92981989, 0.91296721, 0.99777022])"
+  },
+  {
+    "objectID": "notebooks/example.html#poisson-regression",
+    "href": "notebooks/example.html#poisson-regression",
+    "title": "Three regressions with L-BFGS",
+    "section": "Poisson Regression",
+    "text": "Poisson Regression\n\nn, k = 100_000, 10\n# Poisson Regression Data\nX_poisson = np.random.randn(n, k)\nprint(true_params_poisson := np.random.rand(k))\nlambda_ = np.exp(X_poisson @ true_params_poisson)\ny_poisson = np.random.poisson(lambda_)\n\n[0.46622737 0.27893256 0.1526658  0.04174791 0.46506248 0.03016092\n 0.94782085 0.33601329 0.11498335 0.72554644]\n\n\n\n%%time\npoisson_start = np.random.rand(k)\noptimizer = pe.L_BFGS()\nresult_poisson_ens = optimizer.optimize(\n    lambda params, gradient: pe.poisson_obj(params, gradient, X_poisson, y_poisson),\n    poisson_start,\n)\nresult_poisson_ens\n\nCPU times: user 11.5 ms, sys: 839 μs, total: 12.3 ms\nWall time: 12.2 ms\n\n\narray([0.46785229, 0.27548319, 0.15101541, 0.03977385, 0.46631077,\n       0.03272198, 0.94846943, 0.33680279, 0.1201882 , 0.72804329])"
+  },
+  {
+    "objectID": "notebooks/autodiff_mnl.html",
+    "href": "notebooks/autodiff_mnl.html",
+    "title": "Multinomial logit with JAX",
+    "section": "",
+    "text": "Download notebook · All examples\nFour choices, ten regressors, 40 coefficients. We only need to estimate 30. Adding the same number to all four utilities leaves the choice probabilities unchanged.\nI’ll set the last column of coefficients to zero and fit the model twice, first with L-BFGS and then with Adam. The built-in estimator sets the first column to zero. How do we tell whether the three fits agree?\nInstall pyensmallen[jax] and optax to run this notebook."
+  },
+  {
+    "objectID": "notebooks/autodiff_mnl.html#simulate-10000-choices",
+    "href": "notebooks/autodiff_mnl.html#simulate-10000-choices",
+    "title": "Multinomial logit with JAX",
+    "section": "Simulate 10,000 choices",
+    "text": "Simulate 10,000 choices\n\nimport jax\nimport jax.numpy as jnp\nimport numpy as np\nimport pyensmallen as pe\nimport optax\n\njax.config.update(\"jax_enable_x64\", True)\nnp.random.seed(0)\n\n\n# Set the parameters\nK = 4  # number of classes\nD = 10  # number of features\nN = 10_000  # number of samples\n\n# Generate true coefficients (K categories, last category is reference with zeros)\ntrue_coeffs = np.random.randn(D, K)\ntrue_coeffs[:, -1] = 0  # Set last category coefficients to zero\n\n# Generate features\nX = np.random.randn(N, D)\n\n# Generate probabilities and labels\nlogits = X @ true_coeffs\nprobs = np.exp(logits) / np.sum(np.exp(logits), axis=1, keepdims=True)\ny = np.array([np.random.choice(K, p=p) for p in probs])\n\n# Convert data to JAX arrays\nX_jax = jax.device_put(X)\ny_jax = jax.device_put(y)"
+  },
+  {
+    "objectID": "notebooks/autodiff_mnl.html#write-the-likelihood-once",
+    "href": "notebooks/autodiff_mnl.html#write-the-likelihood-once",
+    "title": "Multinomial logit with JAX",
+    "section": "Write the likelihood once",
+    "text": "Write the likelihood once\nFor each observation, take the log probability of the class we actually observed. L-BFGS expects a vector, so we reshape it to a 10 × 3 matrix and append the zero column before calling log_softmax.\n\n# Define the multinomial logistic regression model\ndef multinomial_logit(params, X):\n    full_params = jnp.column_stack([params.reshape(D, K - 1), jnp.zeros((D, 1))])\n    return jax.nn.log_softmax(X @ full_params, axis=1)\n\n\n# Define the loss function (negative log-likelihood)\ndef loss(params, X, y):\n    logits = multinomial_logit(params, X)\n    return -jnp.mean(logits[jnp.arange(y.shape[0]), y])"
+  },
+  {
+    "objectID": "notebooks/autodiff_mnl.html#l-bfgs-with-automatic-derivatives",
+    "href": "notebooks/autodiff_mnl.html#l-bfgs-with-automatic-derivatives",
+    "title": "Multinomial logit with JAX",
+    "section": "L-BFGS with automatic derivatives",
+    "text": "L-BFGS with automatic derivatives\nThe original version of this notebook called jax.grad and copied the result into the optimizer’s gradient buffer by hand. JaxObjective now does both. The function I pass it has one argument, the coefficients.\n\ninitial_params = np.random.randn(D * (K - 1))\nobjective = pe.JaxObjective(lambda params: loss(params, X_jax, y_jax))\nresult_ens = pe.LBFGS().optimize(objective, initial_params)\nestimated_coeffs_ens = np.column_stack(\n    [result_ens.reshape(D, K - 1), np.zeros(D)]\n)\nprint(estimated_coeffs_ens[:3].round(3))\n\n[[ 1.816  0.427  0.988  0.   ]\n [ 1.863 -0.997  0.912  0.   ]\n [-0.09   0.404  0.186  0.   ]]"
+  },
+  {
+    "objectID": "notebooks/autodiff_mnl.html#adam-with-optax",
+    "href": "notebooks/autodiff_mnl.html#adam-with-optax",
+    "title": "Multinomial logit with JAX",
+    "section": "Adam with Optax",
+    "text": "Adam with Optax\nStart at the same point and take 2,000 full-sample Adam steps. Both optimizers call the same loss above.\n\n# JAX optimization with Optax\ninitial_params = jnp.array(initial_params.reshape(D, K - 1))\n\n# Define the Optax optimizer (using Adam as an example)\noptimizer = optax.adam(learning_rate=0.01)\nopt_state = optimizer.init(initial_params)\n\n\n@jax.jit\ndef step(params, opt_state, X, y):\n    loss_value, grads = jax.value_and_grad(loss)(params, X, y)\n    updates, opt_state = optimizer.update(grads, opt_state, params)\n    params = optax.apply_updates(params, updates)\n    return params, opt_state, loss_value\n\n\nparams = initial_params\nfor i in range(2000):\n    params, opt_state, _ = step(params, opt_state, X_jax, y_jax)\n\nestimated_coeffs_jax = jnp.column_stack([params, jnp.zeros((D, 1))])"
+  },
+  {
+    "objectID": "notebooks/autodiff_mnl.html#compare-the-two-fits",
+    "href": "notebooks/autodiff_mnl.html#compare-the-two-fits",
+    "title": "Multinomial logit with JAX",
+    "section": "Compare the two fits",
+    "text": "Compare the two fits\nThe simulation lets us check the coefficients against the truth as well as one another. Here are the ten coefficients for the first choice, each relative to the fourth.\n\nprint(\"   True    L-BFGS    Adam\")\nprint(np.c_[true_coeffs[:, 0], estimated_coeffs_ens[:, 0],\n            estimated_coeffs_jax[:, 0]].round(4))\n\n   True    L-BFGS    Adam\n[[ 1.7641  1.8157  1.8109]\n [ 1.8676  1.8629  1.8579]\n [-0.1032 -0.0904 -0.0901]\n [ 0.761   0.8095  0.8079]\n [ 1.4941  1.5802  1.5771]\n [-2.553  -2.5708 -2.5637]\n [ 2.2698  2.3491  2.3422]\n [ 1.5328  1.6379  1.6351]\n [-0.8878 -0.87   -0.8692]\n [ 1.2303  1.2513  1.2491]]\n\n\n\ndef predict(coeffs, X):\n    return np.argmax(X @ coeffs, axis=1)\n\nfor name, coeffs in [(\"L-BFGS\", estimated_coeffs_ens), (\"Adam\", estimated_coeffs_jax)]:\n    accuracy = np.mean(predict(coeffs, X) == y)\n    nll = loss(coeffs[:, :-1], X_jax, y_jax)\n    print(f\"{name:7}  accuracy {accuracy:.2%}   mean loss {nll:.7f}\")\n\nL-BFGS   accuracy 76.67%   mean loss 0.5785731\nAdam     accuracy 76.67%   mean loss 0.5785741"
+  },
+  {
+    "objectID": "notebooks/autodiff_mnl.html#change-the-reference-class",
+    "href": "notebooks/autodiff_mnl.html#change-the-reference-class",
+    "title": "Multinomial logit with JAX",
+    "section": "Change the reference class",
+    "text": "Change the reference class\nThe built-in fit has no intercept here because I didn’t simulate one. It stores one row for each nonreference class. Transpose it and put the zero column back on the left.\n\nfit = pe.MultinomialLogit(fit_intercept=False).fit(X, y)\nfirst = np.column_stack([np.zeros(D), fit.coef_.T])\nprint(first[:3].round(3))\n\n[[ 0.    -1.389 -0.828 -1.816]\n [ 0.    -2.86  -0.951 -1.863]\n [ 0.     0.494  0.276  0.09 ]]\n\n\nSubtract the last column from every column. Each observation’s four utilities shift by the same amount. We can now compare all 40 entries and all 40,000 predicted probabilities.\n\nlast = first - first[:, [-1]]\np = np.exp(multinomial_logit(result_ens, X_jax))\nprint(last[:3].round(3))\nprint(\"Largest coefficient gap\", np.max(np.abs(last - estimated_coeffs_ens)))\nprint(\"Largest probability gap\", np.max(np.abs(p - fit.predict_proba(X))))\n\n[[ 1.816  0.427  0.988  0.   ]\n [ 1.863 -0.997  0.912  0.   ]\n [-0.09   0.404  0.186  0.   ]]\nLargest coefficient gap 8.338024838350222e-06\nLargest probability gap 6.73077189561333e-06\n\n\nThe built-in estimator and the JAX objective give probabilities within 0.00001 of each other. Both L-BFGS and Adam classify 76.67% of the simulated choices correctly.\nThe same trick works with any reference class. Subtract its column from all the others before you compare coefficients across packages."
+  },
+  {
     "objectID": "benchmarks.html",
     "href": "benchmarks.html",
-    "title": "Fit times",
+    "title": "Regression benchmarks",
     "section": "",
-    "text": "In the March 2025 benchmark, fitting logit with 10 million rows and 20 regressors took 3.34 seconds with pyensmallen, 11.36 seconds with statsmodels and 62.13 seconds with SciPy. These are median times over 20 simulated datasets per setting."
+    "text": "Ensmallen had the lowest median fit time in all 30 settings. For OLS with 10 million rows and 20 regressors, a fit took 2.15 seconds in pyensmallen, 10.49 in CrabbyMetrics, 20.09 in statsmodels and 48.09 in SciPy.\nFull-size figure · Medians and counts · Paired comparisons · All 2,400 attempts"
   },
   {
-    "objectID": "benchmarks.html#ten-million-observations",
-    "href": "benchmarks.html#ten-million-observations",
-    "title": "Fit times",
-    "section": "Ten million observations",
-    "text": "Ten million observations\nFor each model with k regressors, the table gives median seconds across all 20 attempts. The count in parentheses is the number of fits with a root mean squared error below 0.01 across the coefficients, measured against their true values.\n\n\n\nModel\nk\npyensmallen\nSciPy\nstatsmodels\n\n\n\n\nLinear\n5\n0.46 (20)\n1.78 (20)\n1.22 (20)\n\n\nLogit\n5\n2.25 (20)\n23.87 (20)\n6.00 (20)\n\n\nPoisson\n5\n4.87 (20)\n1.85 (8)\n8.49 (20)\n\n\nLinear\n20\n2.75 (20)\n24.59 (20)\n9.03 (20)\n\n\nLogit\n20\n3.34 (20)\n62.13 (20)\n11.36 (20)\n\n\nPoisson\n20\n3.80 (20)\n30.37 (19)\n63.84 (3)\n\n\n\nFor Poisson with five regressors, SciPy had the shortest median time but only eight fits met the accuracy threshold. With twenty regressors, seven statsmodels fits returned nonfinite coefficients."
+    "objectID": "benchmarks.html#what-changes-with-sample-size",
+    "href": "benchmarks.html#what-changes-with-sample-size",
+    "title": "Regression benchmarks",
+    "section": "What changes with sample size?",
+    "text": "What changes with sample size?\nI varied the sample size in powers of ten from 1,000 to 10 million. The columns show OLS, logit and Poisson. The top row has five regressors, the bottom row twenty. For each combination I gave the four packages the same 20 simulated datasets, with seeds 42 through 61. The regressions have no intercept.\nWith 20 regressors, switching from SciPy to ensmallen saved about 3 milliseconds per OLS fit at 1,000 rows and 46 seconds at 10 million. For logit at 10 million rows, statsmodels beat CrabbyMetrics by nearly five seconds with five regressors. With twenty, CrabbyMetrics beat statsmodels by nearly eight seconds."
   },
   {
-    "objectID": "benchmarks.html#what-was-timed",
-    "href": "benchmarks.html#what-was-timed",
-    "title": "Fit times",
-    "section": "What was timed",
-    "text": "What was timed\nThe benchmark script times a direct L_BFGS solve with a NumPy objective, SciPy’s minimize with a separate gradient, and the corresponding statsmodels fit. Data generation happens before the timer starts. The experiment predates the 1.0.1 estimator interface and its default covariance calculations.\nThe trial data cover 1,000 to 10 million observations. The three methods did not record a common convergence flag."
+    "objectID": "benchmarks.html#why-count-the-fits",
+    "href": "benchmarks.html#why-count-the-fits",
+    "title": "Regression benchmarks",
+    "section": "Why count the fits?",
+    "text": "Why count the fits?\nLook at Poisson with 20 regressors and 10,000 rows. CrabbyMetrics reported success on five draws. Their median was 9.15 ms. The other 15 reported line-search failures but passed the common gradient check. Including those draws raises the median to 27.87 ms.\nThe figure keeps finite estimates with a positive, finite time, no reported failure or convergence warning, and an absolute gradient of at most 10^{-5} per observation in every coordinate. Only CrabbyMetrics saved a solver status on every draw.\n\n\n\n\n\n\n\n\nPackage\nKept / 600\nExclusions\n\n\n\n\npyensmallen\n598\n2 large gradients\n\n\nCrabbyMetrics\n501\n97 failed line searches and 2 iteration limits\n\n\nSciPy\n585\n15 large gradients\n\n\nstatsmodels\n509\n38 singular matrices, 20 nonfinite estimates and 33 convergence warnings\n\n\n\nEach curve uses that package’s retained draws. Restricting the comparison to the 454 draws that passed for all four gives the same winner in the 29 settings with a common draw. At 1,000 rows and 20 regressors, no Poisson draw passed for all four."
+  },
+  {
+    "objectID": "benchmarks.html#what-the-clock-includes",
+    "href": "benchmarks.html#what-the-clock-includes",
+    "title": "Regression benchmarks",
+    "section": "What the clock includes",
+    "text": "What the clock includes\nI timed each fit from setup through coefficient retrieval, leaving out data generation and the common gradient check. SciPy used BFGS. Statsmodels used a pseudoinverse for OLS and Newton’s method for logit and Poisson. The two L-BFGS implementations called the same NumPy objectives and gradients from Python. The baseline script calls L_BFGS directly, so these timings exclude the new regression classes’ standard errors.\nEven with the same objective, the line searches do different work. Ensmallen scales its first search direction. CrabbyMetrics starts with the raw negative gradient. Each evaluation of the OLS gradient, 2 * X.T @ residual, allocates a 1.6 GB temporary at the largest size. Writing 2 * (X.T @ residual) scales just 20 numbers instead. The cost of those allocations depends on how often the solver calls back into Python.\nThe December 17, 2026 runs used a Ryzen 7 5700X, Python 3.12, NumPy 2.5.5, SciPy 1.18.1 and statsmodels 0.15.0, with no thread limits set. The baseline used a local pyensmallen build with ensmallen 2.22.1. CrabbyMetrics ran separately from a development build after 0.9.1."
   },
   {
     "objectID": "optimizers.html",
@@ -81,7 +221,7 @@
     "href": "optimizers.html#choose-a-solver",
     "title": "Custom objectives",
     "section": "Choose a solver",
-    "text": "Choose a solver\n\n\n\n\n\n\n\nProblem\nMethod\n\n\n\n\nSmooth loss, full sample\nLBFGS().optimize(loss, start)\n\n\nSmooth loss plus an L1 penalty\nFISTA(l1=0.1).optimize(loss, start)\n\n\nUnit L2 ball\nFrankWolfe(p=2).optimize(loss, start)\n\n\nNonnegative weights summing to one\nSimplexFrankWolfe().optimize(loss, start) with a feasible start\n\n\nEquality constraints\nAugLagrangian().optimize(loss, start, constraints)\n\n\nScalar loss without a gradient\nCMAES().optimize(value, start)\n\n\n\nEach equality constraint takes the same arguments as loss and equals zero at a feasible solution. For automatic derivatives see JAX. The API reference lists constructor defaults and specialized interfaces."
+    "text": "Choose a solver\n\n\n\n\n\n\n\nProblem\nMethod\n\n\n\n\nSmooth loss, full sample\nLBFGS().optimize(loss, start)\n\n\nSmooth loss plus an L1 penalty\nFISTA(l1=0.1).optimize(loss, start)\n\n\nUnit L2 ball\nFrankWolfe(p=2).optimize(loss, start)\n\n\nNonnegative weights summing to one\nSimplexFrankWolfe().optimize(loss, start) with a feasible start\n\n\nEquality constraints\nAugLagrangian().optimize(loss, start, constraints)\n\n\nScalar loss without a gradient\nCMAES().optimize(value, start)\n\n\n\nEach equality constraint takes the same arguments as loss and equals zero at a feasible solution. For automatic derivatives see JAX. The API reference lists constructor defaults and specialized interfaces.\nTry three regression losses with one solver, six solvers on one loss, or simplex constraints for synthetic control weights."
   },
   {
     "objectID": "index.html",
@@ -103,6 +243,20 @@
     "title": "pyensmallen",
     "section": "Choose an interface",
     "text": "Choose an interface\n\n\n\nTask\nGuide\n\n\n\n\nFit a model and report uncertainty\nSeven estimators and robust standard errors\n\n\nMinimize a custom loss\nL-BFGS, mini-batches and constraints\n\n\nDifferentiate a loss or estimate an IV model\nJAX and two-step GMM\n\n\nLook up a constructor or default\nAPI reference"
+  },
+  {
+    "objectID": "index.html#worked-examples",
+    "href": "index.html#worked-examples",
+    "title": "pyensmallen",
+    "section": "Worked examples",
+    "text": "Worked examples\nFit multinomial logit with JAX or bootstrap a GMM estimate. The notebook collection also covers constrained regression, synthetic control and the same models in R."
+  },
+  {
+    "objectID": "index.html#fit-times",
+    "href": "index.html#fit-times",
+    "title": "pyensmallen",
+    "section": "Fit times",
+    "text": "Fit times\n\nCompare the four packages on 600 simulated datasets, from 1,000 to 10 million observations."
   },
   {
     "objectID": "index.html#installation",
@@ -130,14 +284,14 @@
     "href": "estimators.html#predict-a-class",
     "title": "Estimators",
     "section": "Predict a class",
-    "text": "Predict a class\nprint(fit.predict_proba(X[:2]).round(3))\nprint(fit.predict(X[:2]))\nProbability columns follow classes_. For binary models the second column is the probability of 1. For multinomial logit the first sorted class is the reference. Each row of coef_ gives a remaining class’s log odds relative to that reference. params_ stacks the rows with each intercept first."
+    "text": "Predict a class\nprint(fit.predict_proba(X[:2]).round(3))\nprint(fit.predict(X[:2]))\nProbability columns follow classes_. For binary models the second column is the probability of 1. For multinomial logit the first sorted class is the reference. Each row of coef_ gives a remaining class’s log odds relative to that reference. params_ stacks the rows with each intercept first.\nThe multinomial logit notebook shows how to compare coefficients when another package uses the last class as its reference."
   },
   {
     "objectID": "estimators.html#constrain-the-fit",
     "href": "estimators.html#constrain-the-fit",
     "title": "Estimators",
     "section": "Constrain the fit",
-    "text": "Constrain the fit\nbounded = pe.Probit(alpha=2, l1_ratio=1).fit(X, y)\nprint(np.linalg.norm(bounded.params_, ord=1))\nThis bounds the sum of absolute coefficients, including the intercept, by 0.5. Positive alpha selects Frank-Wolfe with radius 1 / alpha. Choose l1_ratio=1 for L1 or 0 for L2. Mixed ratios and standard errors for constrained fits are unavailable."
+    "text": "Constrain the fit\nbounded = pe.Probit(alpha=2, l1_ratio=1).fit(X, y)\nprint(np.linalg.norm(bounded.params_, ord=1))\nThis bounds the sum of absolute coefficients, including the intercept, by 0.5. Positive alpha selects Frank-Wolfe with radius 1 / alpha. Choose l1_ratio=1 for L1 or 0 for L2. Mixed ratios and standard errors for constrained fits are unavailable.\nSee how the L1 and L2 paths compare with ridge and lasso on held-out observations."
   },
   {
     "objectID": "estimators.html#check-convergence",
@@ -151,14 +305,14 @@
     "href": "gmm.html",
     "title": "JAX and GMM",
     "section": "",
-    "text": "pip install 'pyensmallen[jax]'\nJaxObjective takes a scalar loss written with JAX and supplies the in-place gradient that ensmallen expects.\nimport jax.numpy as jnp\nimport numpy as np\nimport pyensmallen as pe\n\ndef loss(beta):\n    return jnp.sum((beta - jnp.array([2.0, -1.0])) ** 2)\n\nbeta = pe.LBFGS().optimize(pe.JaxObjective(loss), np.zeros(2))\nprint(beta.round(3))  # [ 2. -1.]\nThe first call compiles the loss and gradient. Pass jit=False to JaxObjective to skip compilation. Double precision applies inside the call, leaving the rest of your JAX session unchanged."
+    "text": "pip install 'pyensmallen[jax]'\nJaxObjective takes a scalar loss written with JAX and supplies the in-place gradient that ensmallen expects.\nimport jax.numpy as jnp\nimport numpy as np\nimport pyensmallen as pe\n\ndef loss(beta):\n    return jnp.sum((beta - jnp.array([2.0, -1.0])) ** 2)\n\nbeta = pe.LBFGS().optimize(pe.JaxObjective(loss), np.zeros(2))\nprint(beta.round(3))  # [ 2. -1.]\nThe first call compiles the loss and gradient. Pass jit=False to JaxObjective to skip compilation. Double precision applies inside the call, leaving the rest of your JAX session unchanged.\nIn the multinomial logit notebook, L-BFGS and Optax use the same JAX likelihood for four choices."
   },
   {
     "objectID": "gmm.html#differentiate-a-loss",
     "href": "gmm.html#differentiate-a-loss",
     "title": "JAX and GMM",
     "section": "",
-    "text": "pip install 'pyensmallen[jax]'\nJaxObjective takes a scalar loss written with JAX and supplies the in-place gradient that ensmallen expects.\nimport jax.numpy as jnp\nimport numpy as np\nimport pyensmallen as pe\n\ndef loss(beta):\n    return jnp.sum((beta - jnp.array([2.0, -1.0])) ** 2)\n\nbeta = pe.LBFGS().optimize(pe.JaxObjective(loss), np.zeros(2))\nprint(beta.round(3))  # [ 2. -1.]\nThe first call compiles the loss and gradient. Pass jit=False to JaxObjective to skip compilation. Double precision applies inside the call, leaving the rest of your JAX session unchanged."
+    "text": "pip install 'pyensmallen[jax]'\nJaxObjective takes a scalar loss written with JAX and supplies the in-place gradient that ensmallen expects.\nimport jax.numpy as jnp\nimport numpy as np\nimport pyensmallen as pe\n\ndef loss(beta):\n    return jnp.sum((beta - jnp.array([2.0, -1.0])) ** 2)\n\nbeta = pe.LBFGS().optimize(pe.JaxObjective(loss), np.zeros(2))\nprint(beta.round(3))  # [ 2. -1.]\nThe first call compiles the loss and gradient. Pass jit=False to JaxObjective to skip compilation. Double precision applies inside the call, leaving the rest of your JAX session unchanged.\nIn the multinomial logit notebook, L-BFGS and Optax use the same JAX likelihood for four choices."
   },
   {
     "objectID": "gmm.html#estimate-an-iv-model",
@@ -179,13 +333,167 @@
     "href": "gmm.html#compare-standard-errors",
     "title": "JAX and GMM",
     "section": "Compare standard errors",
-    "text": "Compare standard errors\niv.bootstrap_scores(n_bootstrap=500, seed=42)\nprint(iv.summary(param_names=[\"Intercept\", \"x\"]))\nstd_errors_ gives the asymptotic standard errors. bootstrap_scores resamples moment contributions at the estimate. bootstrap_full refits the model on each draw. Both add bootstrap standard errors and their ratio to the asymptotic estimates to the summary table."
+    "text": "Compare standard errors\niv.bootstrap_scores(n_bootstrap=500, seed=42)\nprint(iv.summary(param_names=[\"Intercept\", \"x\"]))\nstd_errors_ gives the asymptotic standard errors. bootstrap_scores resamples moment contributions at the estimate. bootstrap_full refits the model on each draw. Both add bootstrap standard errors and their ratio to the asymptotic estimates to the summary table.\nWork through the score bootstrap by hand and compare it with refitting the IV model on the same 100 resamples."
   },
   {
     "objectID": "notebooks.html",
     "href": "notebooks.html",
-    "title": "Notebooks",
+    "title": "Worked examples",
     "section": "",
-    "text": "These links open the original notebooks on GitHub. For the current estimator interface, start with the regression guide.\n\n\n\nExample\nWhat to look for\n\n\n\n\nRegression losses\nLinear, logistic and Poisson objectives passed directly to L-BFGS\n\n\nRosenbrock’s function\nHow L-BFGS and Adam variants approach the same minimum\n\n\nRegularization\nPrediction error as the L1 or L2 radius changes\n\n\nGMM\nLinear IV, logit moments and the score bootstrap\n\n\nMultinomial logit\nA custom JAX loss with ensmallen and Optax\n\n\n\nFrom a source checkout, install the comparison libraries and start Jupyter.\nuv pip install '.[full,gmm]' optax\n.venv/bin/python -m jupyter lab"
+    "text": "Multinomial logit with JAX\nFour choices and ten regressors give 40 coefficients. Why estimate only 30? Write the likelihood once, fit it with L-BFGS and Optax’s Adam, then change the reference class to compare the results with MultinomialLogit.\nThe score bootstrap for GMM\nA full bootstrap refits the IV model on every draw. Work out the first score draw by hand, compare both methods on the same 100 resamples, then use a nonlinear logit moment condition."
+  },
+  {
+    "objectID": "notebooks.html#estimation-and-inference",
+    "href": "notebooks.html#estimation-and-inference",
+    "title": "Worked examples",
+    "section": "",
+    "text": "Multinomial logit with JAX\nFour choices and ten regressors give 40 coefficients. Why estimate only 30? Write the likelihood once, fit it with L-BFGS and Optax’s Adam, then change the reference class to compare the results with MultinomialLogit.\nThe score bootstrap for GMM\nA full bootstrap refits the IV model on every draw. Work out the first score draw by hand, compare both methods on the same 100 resamples, then use a nonlinear logit moment condition."
+  },
+  {
+    "objectID": "notebooks.html#choosing-an-optimizer",
+    "href": "notebooks.html#choosing-an-optimizer",
+    "title": "Worked examples",
+    "section": "Choosing an optimizer",
+    "text": "Choosing an optimizer\n\nFit three regressions with L-BFGS and check each estimate against the coefficients used to simulate the data.\nStart L-BFGS and five Adam variants at the same point on Rosenbrock’s banana. How close do they get to the minimum?\nTrace test error under L1 and L2 constraints with 120 predictors and 200 training rows. Compare the paths with scikit-learn’s ridge and lasso fits."
+  },
+  {
+    "objectID": "notebooks.html#from-the-original-notebooks",
+    "href": "notebooks.html#from-the-original-notebooks",
+    "title": "Worked examples",
+    "section": "From the original notebooks",
+    "text": "From the original notebooks\nBalancing weights for panel data\nCan you tell which synthetic control will predict well by looking at the pre-treatment fit? Compare the weights and follow the experiment through 1,000 simulated panels.\nHandwritten losses and estimator classes\nRead the two likelihood notebooks side by side. See which parts of fitting the model move into .fit() and why the placement of a single multiplication matters for memory.\nThe same models in R\nUse lm and glm to fit the three models with the same intercept convention as the Python examples.\nThe first five notebooks include outputs from pyensmallen 1.0.1. The last three pages use the original notebooks’ code and saved results. For fit times on matched samples, see the four-package benchmark."
+  },
+  {
+    "objectID": "notebooks/banana.html",
+    "href": "notebooks/banana.html",
+    "title": "Rosenbrock’s banana",
+    "section": "",
+    "text": "Download notebook · All examples\nInstall pyensmallen to run this example. The only other dependency is NumPy.\nimport numpy as np\nimport pyensmallen"
+  },
+  {
+    "objectID": "notebooks/banana.html#rosenbrocks-banana",
+    "href": "notebooks/banana.html#rosenbrocks-banana",
+    "title": "Rosenbrock’s banana",
+    "section": "Rosenbrock’s banana",
+    "text": "Rosenbrock’s banana\n\nf(x, y) = (a - x)^2 + b(y - x^2)^2\n\nglobal optimum reached at (a, a^2).\n\ndef rosenbrock(x, a=2):\n    return np.sum((a - x[:-1]) ** 2 + 100.0 * (x[1:] - x[:-1] ** 2) ** 2)\n\n\ndef rosenbrock_gradient(x, a=2):\n    grad = np.zeros_like(x)\n\n    # Gradient for the first element\n    grad[0] = -2 * (a - x[0]) - 400 * x[0] * (x[1] - x[0] ** 2)\n\n    # Gradient for the middle elements\n    grad[1:-1] = (\n        -2 * (a - x[1:-1])\n        + 200 * (x[1:-1] - x[:-2] ** 2)\n        - 400 * x[1:-1] * (x[2:] - x[1:-1] ** 2)\n    )\n\n    # Gradient for the last element\n    grad[-1] = 200 * (x[-1] - x[-2] ** 2)\n\n    return grad\n\n\ndef objective_function(x, grad):\n    grad[:] = rosenbrock_gradient(x)\n    return rosenbrock(x)"
+  },
+  {
+    "objectID": "notebooks/banana.html#l-bfgs",
+    "href": "notebooks/banana.html#l-bfgs",
+    "title": "Rosenbrock’s banana",
+    "section": "L-BFGS",
+    "text": "L-BFGS\n\n# Initialize L-BFGS optimizer\nlbfgs = pyensmallen.L_BFGS(numBasis=10, maxIterations=1000)\n\n# Initial guess\ninitial_x = np.array([-1.2, 1.0])\n\n# Optimize\nresult = lbfgs.optimize(objective_function, initial_x)\n\nprint(\"Optimized parameters:\", result)\nprint(\"Objective value:\", rosenbrock(result))\n\nOptimized parameters: [2. 4.]\nObjective value: 2.7026507009290854e-19\n\n\nWith a=2 the minimum is at (2,4). How close do the Adam variants get from the same starting point?"
+  },
+  {
+    "objectID": "notebooks/banana.html#adam",
+    "href": "notebooks/banana.html#adam",
+    "title": "Rosenbrock’s banana",
+    "section": "Adam",
+    "text": "Adam\n\ninitial_w = initial_x.copy()\n\n\nadam = pyensmallen.Adam(maxIterations=100_000)\nresult = adam.optimize(objective_function, initial_w)\nresult\n\narray([1.92766372, 3.7157155 ])\n\n\n\nadamax = pyensmallen.AdaMax(maxIterations=100_000)\nresult = adamax.optimize(objective_function, initial_w)\nresult\n\narray([1.95345659, 3.81588905])\n\n\n\na = pyensmallen.OptimisticAdam(maxIterations=100_000)\nresult = a.optimize(objective_function, initial_w)\nresult\n\narray([1.89248984, 3.58064263])\n\n\n\na = pyensmallen.AMSGrad(maxIterations=100_000)\nresult = a.optimize(objective_function, initial_w)\nresult\n\narray([1.33132355, 1.77055312])\n\n\n\na = pyensmallen.Nadam(maxIterations=100_000)\nresult = a.optimize(objective_function, initial_w)\nresult\n\narray([1.84406462, 3.401263  ])"
+  },
+  {
+    "objectID": "notebooks/gmm.html",
+    "href": "notebooks/gmm.html",
+    "title": "The score bootstrap for GMM",
+    "section": "",
+    "text": "Download notebook · All examples\nHow much do we lose by fitting the model once and bootstrapping the scores? I’ll use linear IV to compare the approximation with refitting on exactly the same draws, then use the same code for a nonlinear moment condition.\nInstall pyensmallen[gmm] and statsmodels to run this notebook."
+  },
+  {
+    "objectID": "notebooks/gmm.html#linear-iv",
+    "href": "notebooks/gmm.html#linear-iv",
+    "title": "The score bootstrap for GMM",
+    "section": "Linear IV",
+    "text": "Linear IV\nThe regression error also enters the equation for the endogenous variable. We have two instruments for that variable, plus a constant in both matrices. The three moment conditions are z_i(y_i - x_i'\\beta). The slope in the simulation is 1.2.\n\nimport numpy as np\nimport jax\nimport pyensmallen as pe\njax.config.update(\"jax_enable_x64\", True)\n\n\n# Generate synthetic data for IV estimation\ndef generate_test_data(n=5000, seed=42):\n    np.random.seed(seed)\n\n    # Generate instruments\n    z1 = np.random.normal(0, 1, n)\n    z2 = np.random.normal(0, 1, n)\n    Z = np.column_stack([np.ones(n), z1, z2])\n\n    # Generate error terms with correlation\n    error = np.random.normal(0, 1, n)\n    v = 0.7 * error + np.random.normal(0, 0.5, n)\n\n    # Generate endogenous variable\n    x = 0.5 * z1 - 0.2 * z2 + v\n    X = np.column_stack([np.ones(n), x])\n\n    # Generate outcome\n    true_beta = np.array([-0.5, 1.2])\n    y = X @ true_beta + error\n\n    return y, X, Z, true_beta\n\n\n# Generate test data\ny, X, Z, true_beta = generate_test_data()\n\n# Create and fit GMM estimator\ngmm = pe.GMM(pe.GMM.iv_moment)\ngmm.fit(Z, y, X)\n\n# Display results\nprint(\"\\nGMM Results:\")\nprint(f\"True parameters: {true_beta}\")\nprint(f\"Estimated parameters: {gmm.theta_}\")\nprint(f\"Standard errors: {gmm.std_errors_}\")\n\n\nGMM Results:\nTrue parameters: [-0.5  1.2]\nEstimated parameters: [-0.4893384   1.19956138]\nStandard errors: [0.01412414 0.02603362]"
+  },
+  {
+    "objectID": "notebooks/gmm.html#the-fast-score-bootstrap",
+    "href": "notebooks/gmm.html#the-fast-score-bootstrap",
+    "title": "The score bootstrap for GMM",
+    "section": "The fast score bootstrap",
+    "text": "The fast score bootstrap\nThe full nonparametric bootstrap is conceptually simple. Pretend the sample is the population, draw a new sample with replacement and estimate the model from scratch. Repeat and take the standard deviation of the estimates.\nThe expensive part is solving the same optimization problem over and over. How far would we get with one Taylor expansion?\nWrite \\bar g(\\theta) for the sample mean of the moments. We have three moments and two coefficients, so we generally can’t set all three sample averages to zero. Instead two-step GMM solves\n\nG'W\\bar g(\\hat\\theta) \\approx 0,\n\nwhere G is the Jacobian of the mean moments at the estimate and W is the second-step weight matrix.\n\nA shortcut for one draw\nKeep G and W fixed. Resampling rows changes the mean of the moments at the original estimate by \\Delta\\bar g = \\bar g^*(\\hat\\theta)-\\bar g(\\hat\\theta). A first-order expansion of the bootstrap equation gives\n\n0 \\approx G'W\\left[\\Delta\\bar g + G(\\hat\\theta^*-\\hat\\theta)\\right].\n\nSolve for the change in the estimate,\n\n\\hat\\theta^*-\\hat\\theta \\approx M\\Delta\\bar g,\\qquad\nM=-(G'WG)^{-1}G'W.\n\nWe can calculate M and the individual moments once. After that each draw takes a sample mean and a matrix-vector product. Here’s the first draw by hand.\n\nB, seed = 100, 42\nmoments = pe.GMM.iv_moment(Z, y, X, gmm.theta_)\nG, W = gmm.Gamma_, gmm.W_\nM = -np.linalg.solve(G.T @ W @ G, G.T @ W)\nrows = np.random.default_rng(seed).choice(len(y), size=len(y), replace=True)\ndelta = moments[rows].mean(axis=0) - moments.mean(axis=0)\none_draw = gmm.theta_ + M @ delta\nprint(one_draw)\n\n[-0.47478424  1.22880798]"
+  },
+  {
+    "objectID": "notebooks/gmm.html#compare-the-same-100-resamples",
+    "href": "notebooks/gmm.html#compare-the-same-100-resamples",
+    "title": "The score bootstrap for GMM",
+    "section": "Compare the same 100 resamples",
+    "text": "Compare the same 100 resamples\nBoth routines draw rows with replacement using the same seed. Each call replaces bootstrap_thetas_, so save the first set before starting the refits.\n\n%%time\nfast_bootstrap_se = gmm.bootstrap_scores(n_bootstrap=B, seed=seed)\nscore_draws = gmm.bootstrap_thetas_.copy()\nnp.testing.assert_allclose(score_draws[0], one_draw)\n\nCPU times: user 17.1 ms, sys: 6 μs, total: 17.1 ms\nWall time: 17.1 ms\n\n\n\n%%time\nslow_bootstrap_se = gmm.bootstrap_full(n_bootstrap=B, seed=seed)\nrefit_draws = gmm.bootstrap_thetas_.copy()\n\nCPU times: user 15.7 s, sys: 398 ms, total: 16.1 s\nWall time: 9.23 s\n\n\n\nimport pandas as pd\n\npd.DataFrame(\n    np.c_[true_beta, gmm.theta_, gmm.std_errors_, fast_bootstrap_se, slow_bootstrap_se],\n    index=[\"Intercept\", \"Slope\"],\n    columns=[\"True\", \"GMM\", \"Analytic SE\", \"Score SE\", \"Refit SE\"],\n).round(5)\n\n\n\n\n\n\n\n\nTrue\nGMM\nAnalytic SE\nScore SE\nRefit SE\n\n\n\n\nIntercept\n-0.5\n-0.48934\n0.01412\n0.01425\n0.01434\n\n\nSlope\n1.2\n1.19956\n0.02603\n0.02615\n0.02609\n\n\n\n\n\n\n\n\ngap = np.abs(score_draws[:, 1] - refit_draws[:, 1])\nprint(f\"Median absolute difference in slopes {np.median(gap):.5f}\")\n\nMedian absolute difference in slopes 0.00067\n\n\nThe estimated slope is 1.19956. Its standard error is 0.02615 using the score approximation and 0.02609 from the full refits. The median absolute difference between the two slope estimates is 0.00067."
+  },
+  {
+    "objectID": "notebooks/gmm.html#the-connection-to-efficiency",
+    "href": "notebooks/gmm.html#the-connection-to-efficiency",
+    "title": "The score bootstrap for GMM",
+    "section": "The connection to efficiency",
+    "text": "The connection to efficiency\nThe shortcut uses the same influence function that appears in the efficiency argument for GMM. The connection to Newey (1994) is that we can compare estimators by looking at how each observation contributes to their sampling variation. For a given weight matrix, the contribution is\n\n\\varphi_i = -(G'WG)^{-1}G'Wg_i.\n\nIf \\Omega is the population covariance of the moments, the variance of G'Wg_i is G'W\\Omega WG for symmetric W. At W=\\Omega^{-1} this simplifies to G'WG. The sandwich then reduces to (G'\\Omega^{-1}G)^{-1}, the efficiency bound for this set of moments.\nThe bootstrap uses the sample version of that same map from moments to changes in the coefficients."
+  },
+  {
+    "objectID": "notebooks/gmm.html#nonlinear-gmm-with-logit",
+    "href": "notebooks/gmm.html#nonlinear-gmm-with-logit",
+    "title": "The score bootstrap for GMM",
+    "section": "Nonlinear GMM with logit",
+    "text": "Nonlinear GMM with logit\nUse the regressors as their own instruments. The moments x_i[y_i-p_i(\\beta)] are the logit score, so their root should agree with the maximum likelihood estimate.\n\n# logit DGP\nn = 1000\np = 2\nX = np.random.normal(size=(n, p))\nX = np.c_[np.ones(n), X]\nbeta = np.array([0.5, -0.5, 0.5])\ny = np.random.binomial(1, 1 / (1 + np.exp(-X @ beta)))\nZ = X.copy()\n\n\nFit by maximum likelihood\n\nimport statsmodels.api as sm\nlogit_mod = sm.Logit(y, X)\nlogit_res = logit_mod.fit(disp=0)\nprint(\"Parameters: \", logit_res.params)\n\nParameters:  [ 0.44876081 -0.59767416  0.7081051 ]\n\n\n\n\nWrite the score in JAX\nReturn a row of moments per observation so the bootstrap can resample them.\n\nimport jax.numpy as jnp\nimport jax.scipy.special as jsp\n\ndef ψ_logit(z, y, x, beta):\n    # Use jax.scipy.special.expit instead of scipy.special.expit\n    resid = y - jsp.expit(x @ beta)\n    return z * resid[:, jnp.newaxis]\n\n\n# Create and fit GMM estimator\ngmm = pe.GMM(ψ_logit)\ngmm.fit(Z, y, X)\n\n# Display results\nprint(f\"True parameters: {beta}\")\nprint(f\"Estimated parameters: {gmm.theta_}\")\nprint(f\"Standard errors: {gmm.std_errors_}\")\n\nTrue parameters: [ 0.5 -0.5  0.5]\nEstimated parameters: [ 0.4487613  -0.59767422  0.70810512]\nStandard errors: [0.07046384 0.07282504 0.08049838]\n\n\n\nbootstrap_se = gmm.bootstrap_scores(n_bootstrap=1000, seed=42)\npd.DataFrame(\n    np.c_[logit_res.params, gmm.theta_, gmm.std_errors_, bootstrap_se],\n    columns=[\"Logit\", \"GMM\", \"Analytic SE\", \"Score SE\"],\n).round(5)\n\n\n\n\n\n\n\n\nLogit\nGMM\nAnalytic SE\nScore SE\n\n\n\n\n0\n0.44876\n0.44876\n0.07046\n0.07092\n\n\n1\n-0.59767\n-0.59767\n0.07283\n0.07694\n\n\n2\n0.70811\n0.70811\n0.08050\n0.08205"
+  },
+  {
+    "objectID": "notebooks/compare_r.html",
+    "href": "notebooks/compare_r.html",
+    "title": "Three regressions in R",
+    "section": "",
+    "text": "In the Python notebook each design matrix has one column per regressor. In R, lm and glm add a constant by default. The -1 in each formula drops it.\nThe original R notebook prints the true coefficients first and the estimates second. R and NumPy use different random draws even with the same seed."
+  },
+  {
+    "objectID": "notebooks/compare_r.html#least-squares",
+    "href": "notebooks/compare_r.html#least-squares",
+    "title": "Three regressions in R",
+    "section": "Least squares",
+    "text": "Least squares\n\n\nn = 1000000; k = 20\nX = matrix(rnorm(n*k), n, k)\n(b = runif(k))\ny = X %*% b + rnorm(n)\n\ntic()\n(m = lm(y ~ -1 + X)$coefficients)\ntoc()\n\n\n0.3197110923938450.7413694798015060.2404109989292920.1615596262272450.5059721302241090.06568775838240980.5591755544301120.4876580699346960.2556468734983350.58426535455510.3330363454297180.553095901384950.3321084282360970.9785869230981920.4262202556710690.6281531567219640.3537270049564540.6983576263301070.7117826284375040.794822786236182\n\n\nX10.319231139228782X20.742759718757554X30.239711018870058X40.16204796324951X50.505335504533204X60.0656626112616066X70.559422662004909X80.489201205846789X90.255757736239614X100.583977816664862X110.332619620921849X120.553856159220485X130.331201360528436X140.978033569527707X150.425606889630628X160.626968752104761X170.350356613901293X180.698557975696163X190.7124023883107X200.793866837073659\n\n\n1.027 sec elapsed"
+  },
+  {
+    "objectID": "notebooks/compare_r.html#logit",
+    "href": "notebooks/compare_r.html#logit",
+    "title": "Three regressions in R",
+    "section": "Logit",
+    "text": "Logit\n\n\nn = 10000; k = 20\nX = matrix(rnorm(n*k), n, k)\n(b = runif(k))\ny = rbinom(n,1, plogis(X %*% b))\n\ntic()\n(m = glm(y ~ -1 + X, family=binomial())$coefficients)\ntoc()\n\n\n0.1834199444856490.9734742140863090.4577221609652040.8711421166080980.13587847747840.7055207325611260.3433994115330280.07941763778217140.05343959410674870.06896053045056760.2792904111556710.9312254851683970.3691522697918120.1068359252531080.9232438576873390.6057888383511450.9059307700954380.4007062218151990.3093937388621270.154826525831595\n\n\nX10.163008902711518X20.90240972291554X30.406027404407012X40.914793518119406X50.182404209567044X60.737679168416669X70.369029521048454X80.0667414148921954X90.0325858269180462X100.0912885974457891X110.277764408969944X120.937603397883494X130.380540795092353X140.0644638208961341X150.974393413839279X160.580447362889932X170.88519143143657X180.426609754523531X190.293086693220029X200.134361923347487\n\n\n0.175 sec elapsed"
+  },
+  {
+    "objectID": "notebooks/compare_r.html#poisson",
+    "href": "notebooks/compare_r.html#poisson",
+    "title": "Three regressions in R",
+    "section": "Poisson",
+    "text": "Poisson\n\n\nn = 100000; k = 10\nX = matrix(rnorm(n*k), n, k)\n(b = runif(k))\ny = rpois(n, exp(X %*% b))\n\ntic()\n(m = glm(y ~ -1 + X, family=poisson())$coefficients)\ntoc()\n\n\n0.9523470804560930.8875850290060040.2205066429451110.485933554125950.5887123853899540.8723990633152430.8227088476996870.2451751348562540.04792725341394540.943223036592826\n\n\nX10.951817782381625X20.887402096623031X30.220908866593638X40.484682842458168X50.590254054715178X60.873758480251086X70.823017301804556X80.245479621442685X90.049313209391759X100.943341013867815\n\n\n0.281 sec elapsed"
+  },
+  {
+    "objectID": "notebooks/synth.html",
+    "href": "notebooks/synth.html",
+    "title": "Balancing weights for panel data",
+    "section": "",
+    "text": "How much can you tell from a good pre-treatment fit? The original synthetic control notebook simulates a low-rank panel with 100 units and 50 periods. The treatment effect is zero. Hold out the last ten periods and try to predict the treated series from the controls."
+  },
+  {
+    "objectID": "notebooks/synth.html#simulate-a-panel",
+    "href": "notebooks/synth.html#simulate-a-panel",
+    "title": "Balancing weights for panel data",
+    "section": "Simulate a panel",
+    "text": "Simulate a panel\n\n\nimport numpy as np\nimport pyensmallen as pe\nfrom scipy.special import expit\n\nimport matplotlib.pyplot as plt\nimport seaborn as sns\n\nnp.random.seed(42)\n\n\n# Modified function to include individual time trends\ndef generate_panel_data(\n    N, T, K, unit_fac_lb=-5, unit_fac_ub=3, sigma=0.1, trend_sigma=0.01\n):\n    F, L = np.random.rand(T, K), np.random.uniform(unit_fac_lb, unit_fac_ub, (N, K))\n    time_trends = np.random.normal(0, trend_sigma, (N, 1)) * np.arange(T).reshape(1, T)\n    epsilon = np.random.normal(0, sigma, (N, T))\n    Y = np.dot(L, F.T) + epsilon + time_trends\n    return Y, L\n\n\n# Modified function to make treated units more unusual\ndef assign_treatment(L, n_treated=1, sel_mean=1):\n    sel_coef = np.random.normal(sel_mean, 1, L.shape[1])\n    pscore = expit(L @ sel_coef**2)\n    pscore /= pscore.sum()\n    assignment = np.random.choice(range(L.shape[0]), n_treated, replace=False, p=pscore)\n    return assignment\n\n\n# Main experiment\nN, T, K = 100, 50, 4\nn_treated = 1\nT_pre = T - 10\nY, L = generate_panel_data(N, T, K, trend_sigma=0.1)\ntreated_units = assign_treatment(L, n_treated)\n\nctrl_units = np.setdiff1d(range(Y.shape[0]), treated_units)\nY_treated = Y[treated_units].mean(axis=0)\nY_control = Y[ctrl_units]\n\nf, ax = plt.subplots(1, 1, figsize=(10, 5))\nax.plot(Y_treated, label=\"Treated\", color=\"blue\", linewidth=2)\nax.plot(\n    Y_control.T,\n    alpha=0.5,\n    linewidth=0.5,\n)\nax.axvline(T_pre, color=\"red\", linestyle=\"--\", label=\"Treatment\")\nax.legend()"
+  },
+  {
+    "objectID": "notebooks/synth.html#choose-the-weights",
+    "href": "notebooks/synth.html#choose-the-weights",
+    "title": "Balancing weights for panel data",
+    "section": "Choose the weights",
+    "text": "Choose the weights\nClassic synthetic control puts nonnegative weights on the donor units and requires them to sum to one. A simplex constraint gives us both restrictions. Here the objective is the sum of squared pre-treatment gaps.\n\n\ndef objective(w, X, y):\n    return np.sum((np.dot(X, w) - y) ** 2)\n\n\ndef gradient(w, X, y):\n    return 2 * np.dot(X.T, (np.dot(X, w) - y))\n\n\ndef synthetic_control_linear_simplex(Y, treated_units, T_pre):\n    Y_treated = Y[treated_units, :T_pre].mean(axis=0)\n    Y_control = Y[np.setdiff1d(range(Y.shape[0]), treated_units), :T_pre]\n\n    def f(w, grad):\n        if grad.size &gt; 0:\n            grad[:] = gradient(w, Y_control.T, Y_treated)\n        return objective(w, Y_control.T, Y_treated)\n\n    # Initialize optimizer\n    optimizer = pe.SimplexFrankWolfe(maxIterations=10000, tolerance=1e-8)\n    w_init = np.repeat(1.0 / Y_control.shape[0], Y_control.shape[0])\n    w_opt = optimizer.optimize(f, w_init)\n    return w_opt\n\n\nWhat happens if we relax those restrictions? Compare the simplex solution with least squares, uniform weights and the notebook’s two Frank-Wolfe fits."
+  },
+  {
+    "objectID": "notebooks/synth.html#look-at-the-donor-weights",
+    "href": "notebooks/synth.html#look-at-the-donor-weights",
+    "title": "Balancing weights for panel data",
+    "section": "Look at the donor weights",
+    "text": "Look at the donor weights\nSeveral predictions track the treated series closely before the cutoff. Their weights look quite different."
+  },
+  {
+    "objectID": "notebooks/synth.html#repeat-on-1000-panels",
+    "href": "notebooks/synth.html#repeat-on-1000-panels",
+    "title": "Balancing weights for panel data",
+    "section": "Repeat on 1,000 panels",
+    "text": "Repeat on 1,000 panels\nThe simulation now treats five units in each panel and averages the gap over the ten held-out periods. The histograms show the distribution of that gap when the true effect is zero.\n\n\n\n\n\n\n\n\n\n\n\nThe original plot labels the standard deviation of each set of gaps as RMSE. For nonzero mean gaps, RMSE also includes squared bias. The uniform-weight series uses the raw post-period difference in means."
   }
 ]

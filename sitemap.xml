@@ -2,30 +2,62 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://apoorvalal.github.io/pyensmallen/reference/index.html</loc>
-    <lastmod>2026-12-18T18:42:58.443Z</lastmod>
+    <lastmod>2026-12-18T18:44:53.125Z</lastmod>
+  </url>
+  <url>
+    <loc>https://apoorvalal.github.io/pyensmallen/notebooks/likelihoods.html</loc>
+    <lastmod>2026-12-18T18:57:02.470Z</lastmod>
+  </url>
+  <url>
+    <loc>https://apoorvalal.github.io/pyensmallen/notebooks/regularization_comparison.html</loc>
+    <lastmod>2026-12-18T18:58:20.856Z</lastmod>
+  </url>
+  <url>
+    <loc>https://apoorvalal.github.io/pyensmallen/notebooks/example.html</loc>
+    <lastmod>2026-12-18T18:56:24.892Z</lastmod>
+  </url>
+  <url>
+    <loc>https://apoorvalal.github.io/pyensmallen/notebooks/autodiff_mnl.html</loc>
+    <lastmod>2026-12-18T18:58:20.856Z</lastmod>
   </url>
   <url>
     <loc>https://apoorvalal.github.io/pyensmallen/benchmarks.html</loc>
-    <lastmod>2026-12-18T18:43:42.659Z</lastmod>
+    <lastmod>2026-12-18T18:58:20.856Z</lastmod>
   </url>
   <url>
     <loc>https://apoorvalal.github.io/pyensmallen/optimizers.html</loc>
-    <lastmod>2026-12-18T18:41:35.787Z</lastmod>
+    <lastmod>2026-12-18T18:56:24.889Z</lastmod>
   </url>
   <url>
     <loc>https://apoorvalal.github.io/pyensmallen/index.html</loc>
-    <lastmod>2026-12-18T18:43:42.659Z</lastmod>
+    <lastmod>2026-12-18T18:56:24.889Z</lastmod>
   </url>
   <url>
     <loc>https://apoorvalal.github.io/pyensmallen/estimators.html</loc>
-    <lastmod>2026-12-18T18:42:58.443Z</lastmod>
+    <lastmod>2026-12-18T18:56:24.889Z</lastmod>
   </url>
   <url>
     <loc>https://apoorvalal.github.io/pyensmallen/gmm.html</loc>
-    <lastmod>2026-12-18T18:38:19.619Z</lastmod>
+    <lastmod>2026-12-18T18:56:24.889Z</lastmod>
   </url>
   <url>
     <loc>https://apoorvalal.github.io/pyensmallen/notebooks.html</loc>
-    <lastmod>2026-12-18T18:37:10.650Z</lastmod>
+    <lastmod>2026-12-18T18:58:20.855Z</lastmod>
+  </url>
+  <url>
+    <loc>https://apoorvalal.github.io/pyensmallen/notebooks/banana.html</loc>
+    <lastmod>2026-12-18T18:56:24.892Z</lastmod>
+  </url>
+  <url>
+    <loc>https://apoorvalal.github.io/pyensmallen/notebooks/gmm.html</loc>
+    <lastmod>2026-12-18T18:58:20.855Z</lastmod>
+  </url>
+  <url>
+    <loc>https://apoorvalal.github.io/pyensmallen/notebooks/compare_r.html</loc>
+    <lastmod>2026-12-18T18:56:04.795Z</lastmod>
+  </url>
+  <url>
+    <loc>https://apoorvalal.github.io/pyensmallen/notebooks/synth.html</loc>
+    <lastmod>2026-12-18T18:56:04.798Z</lastmod>
   </url>
 </urlset>

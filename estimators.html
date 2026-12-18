@@ -360,6 +360,10 @@ window.Quarto = {
 <span class="menu-text">JAX &amp; GMM</span></a>
   </li>  
   <li class="nav-item">
+    <a class="nav-link" href="./notebooks.html"> 
+<span class="menu-text">Examples</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link" href="./benchmarks.html"> 
 <span class="menu-text">Benchmarks</span></a>
   </li>  
@@ -502,12 +506,14 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(fit.predict_proba(X[:<span class="dv">2</span>]).<span class="bu">round</span>(<span class="dv">3</span>))</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(fit.predict(X[:<span class="dv">2</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Probability columns follow <code>classes_</code>. For binary models the second column is the probability of 1. For multinomial logit the first sorted class is the reference. Each row of <code>coef_</code> gives a remaining class’s log odds relative to that reference. <code>params_</code> stacks the rows with each intercept first.</p>
+<p>The <a href="./notebooks/autodiff_mnl.html">multinomial logit notebook</a> shows how to compare coefficients when another package uses the last class as its reference.</p>
 </section>
 <section id="constrain-the-fit" class="level2">
 <h2 class="anchored" data-anchor-id="constrain-the-fit">Constrain the fit</h2>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>bounded <span class="op">=</span> pe.Probit(alpha<span class="op">=</span><span class="dv">2</span>, l1_ratio<span class="op">=</span><span class="dv">1</span>).fit(X, y)</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(np.linalg.norm(bounded.params_, <span class="bu">ord</span><span class="op">=</span><span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>This bounds the sum of absolute coefficients, including the intercept, by 0.5. Positive <code>alpha</code> selects Frank-Wolfe with radius <code>1 / alpha</code>. Choose <code>l1_ratio=1</code> for L1 or <code>0</code> for L2. Mixed ratios and standard errors for constrained fits are unavailable.</p>
+<p>See how the <a href="./notebooks/regularization_comparison.html">L1 and L2 paths</a> compare with ridge and lasso on held-out observations.</p>
 </section>
 <section id="check-convergence" class="level2">
 <h2 class="anchored" data-anchor-id="check-convergence">Check convergence</h2>
@@ -1055,7 +1061,7 @@ window.Quarto = {
       <ul class="footer-items list-unstyled">
     <li class="nav-item">
     <a class="nav-link" href="./notebooks.html">
-<p>Notebooks</p>
+<p>Worked examples</p>
 </a>
   </li>  
     <li class="nav-item">

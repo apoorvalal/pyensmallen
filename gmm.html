@@ -360,6 +360,10 @@ window.Quarto = {
 <span class="menu-text">JAX &amp; GMM</span></a>
   </li>  
   <li class="nav-item">
+    <a class="nav-link" href="./notebooks.html"> 
+<span class="menu-text">Examples</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link" href="./benchmarks.html"> 
 <span class="menu-text">Benchmarks</span></a>
   </li>  
@@ -440,6 +444,7 @@ window.Quarto = {
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>beta <span class="op">=</span> pe.LBFGS().optimize(pe.JaxObjective(loss), np.zeros(<span class="dv">2</span>))</span>
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(beta.<span class="bu">round</span>(<span class="dv">3</span>))  <span class="co"># [ 2. -1.]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The first call compiles the loss and gradient. Pass <code>jit=False</code> to <code>JaxObjective</code> to skip compilation. Double precision applies inside the call, leaving the rest of your JAX session unchanged.</p>
+<p>In the <a href="./notebooks/autodiff_mnl.html">multinomial logit notebook</a>, L-BFGS and Optax use the same JAX likelihood for four choices.</p>
 </section>
 <section id="estimate-an-iv-model" class="level2">
 <h2 class="anchored" data-anchor-id="estimate-an-iv-model">Estimate an IV model</h2>
@@ -471,6 +476,7 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>iv.bootstrap_scores(n_bootstrap<span class="op">=</span><span class="dv">500</span>, seed<span class="op">=</span><span class="dv">42</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(iv.summary(param_names<span class="op">=</span>[<span class="st">"Intercept"</span>, <span class="st">"x"</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>std_errors_</code> gives the asymptotic standard errors. <code>bootstrap_scores</code> resamples moment contributions at the estimate. <code>bootstrap_full</code> refits the model on each draw. Both add bootstrap standard errors and their ratio to the asymptotic estimates to the summary table.</p>
+<p><a href="./notebooks/gmm.html">Work through the score bootstrap</a> by hand and compare it with refitting the IV model on the same 100 resamples.</p>
 
 
 </section>
@@ -1013,7 +1019,7 @@ window.Quarto = {
       <ul class="footer-items list-unstyled">
     <li class="nav-item">
     <a class="nav-link" href="./notebooks.html">
-<p>Notebooks</p>
+<p>Worked examples</p>
 </a>
   </li>  
     <li class="nav-item">

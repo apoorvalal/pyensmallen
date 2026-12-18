@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Fit times – pyensmallen</title>
+<title>Regression benchmarks – pyensmallen</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -79,11 +79,54 @@ ul.task-list li input[type="checkbox"] {
   }
 }</script>
 
+  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css">
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 <link rel="stylesheet" href="styles.css">
 </head>
 
-<body class="nav-fixed timings quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+<body class="nav-fixed timings fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
       const mode = bsSheetEl.getAttribute("data-mode");
       const bodyEl = window.document.querySelector("body");
@@ -282,6 +325,10 @@ ul.task-list li input[type="checkbox"] {
 <span class="menu-text">JAX &amp; GMM</span></a>
   </li>  
   <li class="nav-item">
+    <a class="nav-link" href="./notebooks.html"> 
+<span class="menu-text">Examples</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link active" href="./benchmarks.html" aria-current="page"> 
 <span class="menu-text">Benchmarks</span></a>
   </li>  
@@ -313,23 +360,14 @@ ul.task-list li input[type="checkbox"] {
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul class="collapse">
-  <li><a href="#ten-million-observations" id="toc-ten-million-observations" class="nav-link active" data-scroll-target="#ten-million-observations">Ten million observations</a></li>
-  <li><a href="#what-was-timed" id="toc-what-was-timed" class="nav-link" data-scroll-target="#what-was-timed">What was timed</a></li>
-  </ul>
-</nav>
-    </div>
+    
 <!-- main -->
-<main class="content" id="quarto-document-content" tabindex="-1">
+<main class="content page-columns page-full" id="quarto-document-content" tabindex="-1">
 
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Fit times</h1>
+<h1 class="title">Regression benchmarks</h1>
 </div>
 
 
@@ -346,71 +384,63 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>In the March 2025 benchmark, fitting logit with 10 million rows and 20 regressors took <strong>3.34 seconds</strong> with pyensmallen, <strong>11.36 seconds</strong> with statsmodels and <strong>62.13 seconds</strong> with SciPy. These are median times over 20 simulated datasets per setting.</p>
-<section id="ten-million-observations" class="level2">
-<h2 class="anchored" data-anchor-id="ten-million-observations">Ten million observations</h2>
-<p>For each model with <em>k</em> regressors, the table gives <strong>median seconds</strong> across all 20 attempts. The count in parentheses is the number of fits with a root mean squared error below 0.01 across the coefficients, measured against their true values.</p>
+<p>Ensmallen had the lowest median fit time in all 30 settings. For OLS with 10 million rows and 20 regressors, a fit took <strong>2.15 seconds</strong> in pyensmallen, <strong>10.49</strong> in CrabbyMetrics, <strong>20.09</strong> in statsmodels and <strong>48.09</strong> in SciPy.</p>
+<div class="column-page">
+<p><a href="assets/benchmarks/runtime-grid.svg"><img src="assets/benchmarks/runtime-grid.svg" class="img-fluid" style="width:100.0%" alt="Median runtime by sample size for SciPy, statsmodels, ensmallen and CrabbyMetrics. Columns show linear, logistic and Poisson regression. Rows show 5 and 20 regressors. Counts under each panel give the number of usable fits out of 20. Ensmallen has the lowest median in each setting."></a></p>
+</div>
+<p><a href="assets/benchmarks/runtime-grid.svg">Full-size figure</a> · <a href="assets/benchmarks/cells.csv">Medians and counts</a> · <a href="assets/benchmarks/paired_cells.csv">Paired comparisons</a> · <a href="assets/benchmarks/trials.csv">All 2,400 attempts</a></p>
+<section id="what-changes-with-sample-size" class="level2">
+<h2 class="anchored" data-anchor-id="what-changes-with-sample-size">What changes with sample size?</h2>
+<p>I varied the sample size in powers of ten from 1,000 to 10 million. The columns show OLS, logit and Poisson. The top row has five regressors, the bottom row twenty. For each combination I gave the four packages the same 20 simulated datasets, with seeds 42 through 61. The regressions have no intercept.</p>
+<p>With 20 regressors, switching from SciPy to ensmallen saved about <strong>3 milliseconds</strong> per OLS fit at 1,000 rows and <strong>46 seconds</strong> at 10 million. For logit at 10 million rows, statsmodels beat CrabbyMetrics by nearly five seconds with five regressors. With twenty, CrabbyMetrics beat statsmodels by nearly eight seconds.</p>
+</section>
+<section id="why-count-the-fits" class="level2">
+<h2 class="anchored" data-anchor-id="why-count-the-fits">Why count the fits?</h2>
+<p>Look at Poisson with 20 regressors and 10,000 rows. CrabbyMetrics reported success on five draws. Their median was <strong>9.15 ms</strong>. The other 15 reported line-search failures but passed the common gradient check. Including those draws raises the median to <strong>27.87 ms</strong>.</p>
+<p>The figure keeps finite estimates with a positive, finite time, no reported failure or convergence warning, and an absolute gradient of at most <span class="math inline">10^{-5}</span> per observation in every coordinate. Only CrabbyMetrics saved a solver status on every draw.</p>
 <table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
 <thead>
 <tr class="header">
-<th style="text-align: left;">Model</th>
-<th style="text-align: right;"><em>k</em></th>
-<th style="text-align: right;">pyensmallen</th>
-<th style="text-align: right;">SciPy</th>
-<th style="text-align: right;">statsmodels</th>
+<th style="text-align: left;">Package</th>
+<th style="text-align: right;">Kept / 600</th>
+<th style="text-align: left;">Exclusions</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">Linear</td>
-<td style="text-align: right;">5</td>
-<td style="text-align: right;">0.46 (20)</td>
-<td style="text-align: right;">1.78 (20)</td>
-<td style="text-align: right;">1.22 (20)</td>
+<td style="text-align: left;">pyensmallen</td>
+<td style="text-align: right;">598</td>
+<td style="text-align: left;">2 large gradients</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Logit</td>
-<td style="text-align: right;">5</td>
-<td style="text-align: right;">2.25 (20)</td>
-<td style="text-align: right;">23.87 (20)</td>
-<td style="text-align: right;">6.00 (20)</td>
+<td style="text-align: left;">CrabbyMetrics</td>
+<td style="text-align: right;">501</td>
+<td style="text-align: left;">97 failed line searches and 2 iteration limits</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Poisson</td>
-<td style="text-align: right;">5</td>
-<td style="text-align: right;">4.87 (20)</td>
-<td style="text-align: right;">1.85 (8)</td>
-<td style="text-align: right;">8.49 (20)</td>
+<td style="text-align: left;">SciPy</td>
+<td style="text-align: right;">585</td>
+<td style="text-align: left;">15 large gradients</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Linear</td>
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">2.75 (20)</td>
-<td style="text-align: right;">24.59 (20)</td>
-<td style="text-align: right;">9.03 (20)</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Logit</td>
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">3.34 (20)</td>
-<td style="text-align: right;">62.13 (20)</td>
-<td style="text-align: right;">11.36 (20)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Poisson</td>
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">3.80 (20)</td>
-<td style="text-align: right;">30.37 (19)</td>
-<td style="text-align: right;">63.84 (3)</td>
+<td style="text-align: left;">statsmodels</td>
+<td style="text-align: right;">509</td>
+<td style="text-align: left;">38 singular matrices, 20 nonfinite estimates and 33 convergence warnings</td>
 </tr>
 </tbody>
 </table>
-<p>For Poisson with five regressors, SciPy had the shortest median time but only eight fits met the accuracy threshold. With twenty regressors, seven statsmodels fits returned nonfinite coefficients.</p>
+<p>Each curve uses that package’s retained draws. Restricting the comparison to the <strong>454 draws</strong> that passed for all four gives the same winner in the 29 settings with a common draw. At 1,000 rows and 20 regressors, no Poisson draw passed for all four.</p>
 </section>
-<section id="what-was-timed" class="level2">
-<h2 class="anchored" data-anchor-id="what-was-timed">What was timed</h2>
-<p>The <a href="https://github.com/apoorvalal/pyensmallen/blob/v1.0.1/paper/benchmark_performance.py">benchmark script</a> times a direct <code>L_BFGS</code> solve with a NumPy objective, SciPy’s <code>minimize</code> with a separate gradient, and the corresponding statsmodels fit. Data generation happens before the timer starts. The experiment predates the 1.0.1 estimator interface and its default covariance calculations.</p>
-<p>The <a href="https://github.com/apoorvalal/pyensmallen/blob/v1.0.1/paper/benchmark_results_20250331_215345.json">trial data</a> cover 1,000 to 10 million observations. The three methods did not record a common convergence flag.</p>
+<section id="what-the-clock-includes" class="level2">
+<h2 class="anchored" data-anchor-id="what-the-clock-includes">What the clock includes</h2>
+<p>I timed each fit from setup through coefficient retrieval, leaving out data generation and the common gradient check. SciPy used BFGS. Statsmodels used a pseudoinverse for OLS and Newton’s method for logit and Poisson. The two L-BFGS implementations called the same NumPy objectives and gradients from Python. The <a href="https://github.com/apoorvalal/pyensmallen/blob/v1.0.1/paper/benchmark_performance.py">baseline script</a> calls <code>L_BFGS</code> directly, so these timings exclude the new regression classes’ standard errors.</p>
+<p>Even with the same objective, the line searches do different work. Ensmallen scales its first search direction. CrabbyMetrics starts with the raw negative gradient. Each evaluation of the OLS gradient, <code>2 * X.T @ residual</code>, allocates a 1.6 GB temporary at the largest size. Writing <code>2 * (X.T @ residual)</code> scales just 20 numbers instead. The cost of those allocations depends on how often the solver calls back into Python.</p>
+<p>The December 17, 2026 runs used a Ryzen 7 5700X, Python 3.12, NumPy 2.5.5, SciPy 1.18.1 and statsmodels 0.15.0, with no thread limits set. The baseline used a local pyensmallen build with ensmallen 2.22.1. <a href="https://github.com/apoorvalal/crabbymetrics">CrabbyMetrics</a> ran separately from a development build after 0.9.1.</p>
 
 
 </section>
@@ -953,7 +983,7 @@ ul.task-list li input[type="checkbox"] {
       <ul class="footer-items list-unstyled">
     <li class="nav-item">
     <a class="nav-link" href="./notebooks.html">
-<p>Notebooks</p>
+<p>Worked examples</p>
 </a>
   </li>  
     <li class="nav-item">
