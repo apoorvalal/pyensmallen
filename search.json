@@ -172,7 +172,7 @@
     "href": "benchmarks.html",
     "title": "Regression benchmarks",
     "section": "",
-    "text": "Ensmallen had the lowest median fit time in all 30 settings. For OLS with 10 million rows and 20 regressors, a fit took 2.15 seconds in pyensmallen, 10.49 in CrabbyMetrics, 20.09 in statsmodels and 48.09 in SciPy.\nFull-size figure · Medians and counts · Paired comparisons · All 2,400 attempts"
+    "text": "Ensmallen had the lowest median fit time in all 30 settings. For OLS with 10 million rows and 20 regressors, the median was 2.15 seconds in pyensmallen, 10.49 in CrabbyMetrics, 20.09 in statsmodels and 48.09 in SciPy.\nFull-size timings · Fit rates · Medians and counts · Paired comparisons · All 2,400 attempts"
   },
   {
     "objectID": "benchmarks.html#what-changes-with-sample-size",
@@ -182,11 +182,11 @@
     "text": "What changes with sample size?\nI varied the sample size in powers of ten from 1,000 to 10 million. The columns show OLS, logit and Poisson. The top row has five regressors, the bottom row twenty. For each combination I gave the four packages the same 20 simulated datasets, with seeds 42 through 61. The regressions have no intercept.\nWith 20 regressors, switching from SciPy to ensmallen saved about 3 milliseconds per OLS fit at 1,000 rows and 46 seconds at 10 million. For logit at 10 million rows, statsmodels beat CrabbyMetrics by nearly five seconds with five regressors. With twenty, CrabbyMetrics beat statsmodels by nearly eight seconds."
   },
   {
-    "objectID": "benchmarks.html#why-count-the-fits",
-    "href": "benchmarks.html#why-count-the-fits",
+    "objectID": "benchmarks.html#fit-rates",
+    "href": "benchmarks.html#fit-rates",
     "title": "Regression benchmarks",
-    "section": "Why count the fits?",
-    "text": "Why count the fits?\nLook at Poisson with 20 regressors and 10,000 rows. CrabbyMetrics reported success on five draws. Their median was 9.15 ms. The other 15 reported line-search failures but passed the common gradient check. Including those draws raises the median to 27.87 ms.\nThe figure keeps finite estimates with a positive, finite time, no reported failure or convergence warning, and an absolute gradient of at most 10^{-5} per observation in every coordinate. Only CrabbyMetrics saved a solver status on every draw.\n\n\n\n\n\n\n\n\nPackage\nKept / 600\nExclusions\n\n\n\n\npyensmallen\n598\n2 large gradients\n\n\nCrabbyMetrics\n501\n97 failed line searches and 2 iteration limits\n\n\nSciPy\n585\n15 large gradients\n\n\nstatsmodels\n509\n38 singular matrices, 20 nonfinite estimates and 33 convergence warnings\n\n\n\nEach curve uses that package’s retained draws. Restricting the comparison to the 454 draws that passed for all four gives the same winner in the 29 settings with a common draw. At 1,000 rows and 20 regressors, no Poisson draw passed for all four."
+    "section": "How many fits passed?",
+    "text": "How many fits passed?\nThe timing chart puts the fastest median in bold and uses red when fewer than 20 fits passed. At 1,000 rows and 20 regressors, ensmallen had the fastest Poisson fit at 999 µs. Its time is red because 18 of the 20 draws passed.\n\n\n\nFull-size pass rates · Counts and exclusions\nI kept fits with finite coefficients, a positive finite runtime and no recorded failure or convergence warning. I also checked that the largest absolute gradient component divided by the sample size was at most 10^{-5}. Only CrabbyMetrics saved a solver status for every fit.\n\n\n\n\n\n\n\n\n\nPackage\nPassed / 600\nPass rate\nExclusions\n\n\n\n\npyensmallen\n598\n99.7%\n2 large gradients\n\n\nCrabbyMetrics\n501\n83.5%\n97 failed line searches and 2 iteration limits\n\n\nSciPy\n585\n97.5%\n15 large gradients\n\n\nstatsmodels\n509\n84.8%\n38 singular matrices, 20 nonfinite estimates and 33 convergence warnings\n\n\n\nFor Poisson with 20 regressors and 10,000 rows, CrabbyMetrics reported success on five draws. Their median was 9.15 ms. The other 15 reported line-search failures but passed the common gradient check. Including those draws raises the median to 27.87 ms.\nEach curve uses that package’s retained draws. Restricting the comparison to the 454 draws that passed for all four gives the same winner in the 29 settings with a common draw. At 1,000 rows and 20 regressors, no Poisson draw passed for all four."
   },
   {
     "objectID": "benchmarks.html#what-the-clock-includes",
@@ -256,7 +256,7 @@
     "href": "index.html#fit-times",
     "title": "pyensmallen",
     "section": "Fit times",
-    "text": "Fit times\n\nCompare the four packages on 600 simulated datasets, from 1,000 to 10 million observations."
+    "text": "Fit times\n\nCompare median fit times and pass rates across 600 simulated datasets. Bold marks the fastest time in each column. Red flags fewer than 20 usable fits."
   },
   {
     "objectID": "index.html#installation",
