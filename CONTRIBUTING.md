@@ -17,7 +17,7 @@ Install [Quarto](https://quarto.org/) and run `scripts/render_docs.sh`. The scri
 
 Preview the result with `python -m http.server --directory docs/_site`. The five runnable examples in [docs/notebooks/](docs/notebooks/) render from saved outputs. Run all cells in a fresh kernel with the published wheel before updating those outputs. The other three pages embed selected cells from the [original notebooks](notebooks/), including the two versions of the likelihood comparison. Check the selection if you reorder the cells.
 
-The [benchmark figure and tables](docs/assets/benchmarks/) come from the December 17, 2026 runs. Each plotted point is the median of the rows marked `kept` in `trials.csv` for one model, regressor count, sample size and library. `paired_cells.csv` reports the median of per-draw ratios on common retained seeds.
+The [benchmark figures and tables](docs/assets/benchmarks/) come from the December 17, 2026 runs. Run `python scripts/plot_benchmarks.py` with NumPy and Matplotlib installed to regenerate both SVGs from `cells.csv`. Each runtime is the median over rows marked `kept` in `trials.csv` for one model, regressor count, sample size and library. Bold identifies the lowest unrounded median. The pass rate is the number kept divided by the 20 attempts. `paired_cells.csv` reports the median of per-draw ratios on common retained seeds.
 
 ## Publishing
 

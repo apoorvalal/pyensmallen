@@ -4,13 +4,13 @@ body-classes: timings
 toc: false
 ---
 
-Ensmallen had the lowest median fit time in all 30 settings. For OLS with 10 million rows and 20 regressors, a fit took **2.15 seconds** in pyensmallen, **10.49** in CrabbyMetrics, **20.09** in statsmodels and **48.09** in SciPy.
+Ensmallen had the lowest median fit time in all 30 settings. For OLS with 10 million rows and 20 regressors, the median was **2.15 seconds** in pyensmallen, **10.49** in CrabbyMetrics, **20.09** in statsmodels and **48.09** in SciPy.
 
 ::: {.column-page}
-[![](assets/benchmarks/runtime-grid.svg){fig-alt="Median runtime by sample size for SciPy, statsmodels, ensmallen and CrabbyMetrics. Columns show linear, logistic and Poisson regression. Rows show 5 and 20 regressors. Counts under each panel give the number of usable fits out of 20. Ensmallen has the lowest median in each setting." width=100%}](assets/benchmarks/runtime-grid.svg)
+[![](assets/benchmarks/runtime-grid.svg){fig-alt="Median runtime by sample size for SciPy, statsmodels, ensmallen and CrabbyMetrics. Columns show linear, logistic and Poisson regression. Rows show 5 and 20 regressors. Bold times mark the fastest median in each column. Red flags fewer than 20 usable fits. Ensmallen has the lowest median in all 30 settings." width=100%}](assets/benchmarks/runtime-grid.svg)
 :::
 
-[Full-size figure](assets/benchmarks/runtime-grid.svg) · [Medians and counts](assets/benchmarks/cells.csv) · [Paired comparisons](assets/benchmarks/paired_cells.csv) · [All 2,400 attempts](assets/benchmarks/trials.csv)
+[Full-size timings](assets/benchmarks/runtime-grid.svg) · [Fit rates](#fit-rates) · [Medians and counts](assets/benchmarks/cells.csv) · [Paired comparisons](assets/benchmarks/paired_cells.csv) · [All 2,400 attempts](assets/benchmarks/trials.csv)
 
 ## What changes with sample size?
 
@@ -18,18 +18,26 @@ I varied the sample size in powers of ten from 1,000 to 10 million. The columns 
 
 With 20 regressors, switching from SciPy to ensmallen saved about **3 milliseconds** per OLS fit at 1,000 rows and **46 seconds** at 10 million. For logit at 10 million rows, statsmodels beat CrabbyMetrics by nearly five seconds with five regressors. With twenty, CrabbyMetrics beat statsmodels by nearly eight seconds.
 
-## Why count the fits?
+## How many fits passed? {#fit-rates}
 
-Look at Poisson with 20 regressors and 10,000 rows. CrabbyMetrics reported success on five draws. Their median was **9.15 ms**. The other 15 reported line-search failures but passed the common gradient check. Including those draws raises the median to **27.87 ms**.
+The timing chart puts the fastest median in **bold** and uses red when fewer than 20 fits passed. At 1,000 rows and 20 regressors, ensmallen had the fastest Poisson fit at **999 µs**. Its time is red because 18 of the 20 draws passed.
 
-The figure keeps finite estimates with a positive, finite time, no reported failure or convergence warning, and an absolute gradient of at most $10^{-5}$ per observation in every coordinate. Only CrabbyMetrics saved a solver status on every draw.
+::: {.column-page}
+[![](assets/benchmarks/fit-rates.svg){fig-alt="Percentage and count of usable fits for each package over 20 draws per setting. Linear and logistic regressions usually passed all checks. With 20 regressors, Poisson pass rates range from 90 to 100 percent for ensmallen, 95 to 100 percent for SciPy, 20 to 65 percent for CrabbyMetrics and 0 to 15 percent for statsmodels." width=100%}](assets/benchmarks/fit-rates.svg)
+:::
 
-| Package | Kept / 600 | Exclusions |
-|:---|---:|:---|
-| pyensmallen | 598 | 2 large gradients |
-| CrabbyMetrics | 501 | 97 failed line searches and 2 iteration limits |
-| SciPy | 585 | 15 large gradients |
-| statsmodels | 509 | 38 singular matrices, 20 nonfinite estimates and 33 convergence warnings |
+[Full-size pass rates](assets/benchmarks/fit-rates.svg) · [Counts and exclusions](assets/benchmarks/cells.csv)
+
+I kept fits with finite coefficients, a positive finite runtime and no recorded failure or convergence warning. I also checked that the largest absolute gradient component divided by the sample size was at most $10^{-5}$. Only CrabbyMetrics saved a solver status for every fit.
+
+| Package | Passed / 600 | Pass rate | Exclusions |
+|:------|-----:|----:|:-----------------|
+| pyensmallen | 598 | 99.7% | 2 large gradients |
+| CrabbyMetrics | 501 | 83.5% | 97 failed line searches and 2 iteration limits |
+| SciPy | 585 | 97.5% | 15 large gradients |
+| statsmodels | 509 | 84.8% | 38 singular matrices, 20 nonfinite estimates and 33 convergence warnings |
+
+For Poisson with 20 regressors and 10,000 rows, CrabbyMetrics reported success on five draws. Their median was **9.15 ms**. The other 15 reported line-search failures but passed the common gradient check. Including those draws raises the median to **27.87 ms**.
 
 Each curve uses that package's retained draws. Restricting the comparison to the **454 draws** that passed for all four gives the same winner in the 29 settings with a common draw. At 1,000 rows and 20 regressors, no Poisson draw passed for all four.
 
