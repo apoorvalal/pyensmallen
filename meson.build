@@ -9,7 +9,12 @@ project('pyensmallen',
 
 py = import('python').find_installation(pure: false)
 ensmallen_dep = dependency('ensmallen')
-armadillo_dep = dependency('armadillo')
+# Linux distributions ship armadillo.pc. The release environment uses
+# ArmadilloConfig.cmake, whose package name is case sensitive.
+armadillo_dep = dependency('armadillo', method: 'pkg-config', required: false)
+if not armadillo_dep.found()
+  armadillo_dep = dependency('Armadillo', method: 'cmake')
+endif
 pybind11_include = run_command(
   py,
   ['-c', 'import pybind11; print(pybind11.get_include())'],
