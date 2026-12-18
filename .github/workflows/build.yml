@@ -33,7 +33,7 @@ jobs:
       - name: Set release version
         run: |
           version=${GITHUB_REF_NAME#v}
-          if [[ "$GITHUB_REF_TYPE" == "branch" ]]; then version=1.0; fi
+          if [[ "$GITHUB_REF_TYPE" == "branch" ]]; then version=1.0.1; fi
           echo "SETUPTOOLS_SCM_PRETEND_VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Cache cibuildwheel downloads
@@ -80,7 +80,7 @@ jobs:
             export CMAKE_PREFIX_PATH="/Users/runner/micromamba/envs/pyensmallen"
             ls -la /Users/runner/micromamba/envs/pyensmallen/lib/pkgconfig || echo "pkgconfig dir not found"
             python -m pip install -v build wheel
-            python -c "import os; print('Environment:', os.environ)"
+          CIBW_ENVIRONMENT_PASS_LINUX: SETUPTOOLS_SCM_PRETEND_VERSION
           CIBW_ENVIRONMENT_LINUX: >-
             MAMBA_ROOT_PREFIX="/host/home/runner/micromamba"
             CMAKE_PREFIX_PATH="/host/home/runner/micromamba/envs/pyensmallen"
@@ -94,7 +94,9 @@ jobs:
           CIBW_BUILD: ${{ matrix.python[0] }}-${{ matrix.buildplat[1] }}
           CIBW_CONFIG_SETTINGS: "compile-args=-j2"
           CIBW_TEST_COMMAND: >-
-            python -c "import pyensmallen as pe; assert pe.OLS().fit([[1.], [2.], [3.]], [2., 4., 6.]).converged_"
+            python -c "import os, importlib.metadata as md; import pyensmallen as pe;
+            assert md.version('pyensmallen') == os.environ['SETUPTOOLS_SCM_PRETEND_VERSION'];
+            assert pe.OLS().fit([[1.], [2.], [3.]], [2., 4., 6.]).converged_"
           CIBW_BUILD_VERBOSITY: 3
 
       - name: Upload logs on failure
