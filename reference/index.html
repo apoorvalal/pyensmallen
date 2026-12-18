@@ -2,23 +2,64 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.5.57">
+<meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>index – pyensmallen</title>
+<title>API reference – pyensmallen</title>
 <style>
-code{white-space: pre-wrap;}
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
   width: 0.8em;
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
 </style>
 
@@ -30,15 +71,21 @@ ul.task-list li input[type="checkbox"] {
 <script src="../site_libs/quarto-search/fuse.min.js"></script>
 <script src="../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../">
-<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-1c76914e3e3fd8abacc1ce203e42597d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-a99467da669209cc76142465b5e03138.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-1c76914e3e3fd8abacc1ce203e42597d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -69,552 +116,1584 @@ ul.task-list li input[type="checkbox"] {
 
 
 <link rel="stylesheet" href="../styles.css">
-<link rel="stylesheet" href="../reference/_styles-quartodoc.css">
 </head>
 
-<body class="nav-sidebar floating nav-fixed">
+<body class="nav-fixed lookup quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a class="navbar-brand" href="../index.html">
     <span class="navbar-title">pyensmallen</span>
     </a>
   </div>
-            <div id="quarto-search" class="" title="Search"></div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
             <ul class="navbar-nav navbar-nav-scroll me-auto">
   <li class="nav-item">
-    <a class="nav-link" href="../index.html"> 
-<span class="menu-text">Home</span></a>
+    <a class="nav-link" href="../estimators.html"> 
+<span class="menu-text">Estimators</span></a>
   </li>  
   <li class="nav-item">
     <a class="nav-link" href="../optimizers.html"> 
 <span class="menu-text">Optimizers</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="../benchmarks.html"> 
-<span class="menu-text">Benchmarks</span></a>
+    <a class="nav-link" href="../gmm.html"> 
+<span class="menu-text">JAX &amp; GMM</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="../estimators.html"> 
-<span class="menu-text">Estimators</span></a>
+    <a class="nav-link" href="../benchmarks.html"> 
+<span class="menu-text">Benchmarks</span></a>
   </li>  
   <li class="nav-item">
     <a class="nav-link active" href="../reference/index.html" aria-current="page"> 
 <span class="menu-text">API</span></a>
   </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <a class="nav-link" href="../notebooks.html"> 
-<span class="menu-text">Notebooks</span></a>
+    <a class="nav-link" href="https://pypi.org/project/pyensmallen/1.0.1/"> 
+<span class="menu-text">v1.0.1</span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/apoorvalal/pyensmallen"> <i class="bi bi-github" role="img" aria-label="GitHub repository">
+</i> 
+<span class="menu-text"></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
 </div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
-  <nav class="quarto-secondary-nav">
-    <div class="container-fluid d-flex">
-      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-        <i class="bi bi-layout-text-sidebar-reverse"></i>
-      </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../reference/index.html">API Reference</a></li></ol></nav>
-        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
-        </a>
-    </div>
-  </nav>
 </header>
 <!-- content -->
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
-    <div class="sidebar-menu-container"> 
-    <ul class="list-unstyled mt-1">
-        <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/index.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text">API Reference</span></a>
-  </div>
-</li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
- <span class="menu-text">Estimators</span></a>
-          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
-            <i class="bi bi-chevron-right ms-2"></i>
-          </a> 
-      </div>
-      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/LinearRegression.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">LinearRegression</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/LogisticRegression.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">LogisticRegression</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/PoissonRegression.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">PoissonRegression</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
- <span class="menu-text">Optimizers</span></a>
-          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
-            <i class="bi bi-chevron-right ms-2"></i>
-          </a> 
-      </div>
-      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/L_BFGS.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">L_BFGS</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FrankWolfe.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FrankWolfe</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/SimplexFrankWolfe.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">SimplexFrankWolfe</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Adam.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Adam</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/AdaMax.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">AdaMax</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/AMSGrad.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">AMSGrad</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/OptimisticAdam.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">OptimisticAdam</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Nadam.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Nadam</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
- <span class="menu-text">Objectives and GMM</span></a>
-          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
-            <i class="bi bi-chevron-right ms-2"></i>
-          </a> 
-      </div>
-      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/linear_obj.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">linear_obj</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/logistic_obj.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">logistic_obj</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/poisson_obj.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">poisson_obj</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/EnsmallenEstimator.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">EnsmallenEstimator</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-    </ul>
-    </div>
-</nav>
-<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#api-reference" id="toc-api-reference" class="nav-link active" data-scroll-target="#api-reference">API Reference</a>
+  <li><a href="#regression" id="toc-regression" class="nav-link active" data-scroll-target="#regression">Regression</a>
   <ul class="collapse">
-  <li><a href="#estimators" id="toc-estimators" class="nav-link" data-scroll-target="#estimators">Estimators</a></li>
-  <li><a href="#optimizers" id="toc-optimizers" class="nav-link" data-scroll-target="#optimizers">Optimizers</a></li>
-  <li><a href="#objectives-and-gmm" id="toc-objectives-and-gmm" class="nav-link" data-scroll-target="#objectives-and-gmm">Objectives and GMM</a></li>
+  <li><a href="#constructor-options" id="toc-constructor-options" class="nav-link" data-scroll-target="#constructor-options">Constructor options</a></li>
+  <li><a href="#methods-and-fitted-attributes" id="toc-methods-and-fitted-attributes" class="nav-link" data-scroll-target="#methods-and-fitted-attributes">Methods and fitted attributes</a></li>
   </ul></li>
+  <li><a href="#built-in-objectives" id="toc-built-in-objectives" class="nav-link" data-scroll-target="#built-in-objectives">Built-in objectives</a></li>
+  <li><a href="#optimizers" id="toc-optimizers" class="nav-link" data-scroll-target="#optimizers">Optimizers</a>
+  <ul class="collapse">
+  <li><a href="#full-gradient" id="toc-full-gradient" class="nav-link" data-scroll-target="#full-gradient">Full gradient</a></li>
+  <li><a href="#mini-batches" id="toc-mini-batches" class="nav-link" data-scroll-target="#mini-batches">Mini-batches</a></li>
+  <li><a href="#penalties-and-constraints" id="toc-penalties-and-constraints" class="nav-link" data-scroll-target="#penalties-and-constraints">Penalties and constraints</a></li>
+  <li><a href="#value-only" id="toc-value-only" class="nav-link" data-scroll-target="#value-only">Value only</a></li>
+  <li><a href="#two-objectives" id="toc-two-objectives" class="nav-link" data-scroll-target="#two-objectives">Two objectives</a></li>
+  <li><a href="#semidefinite-programs" id="toc-semidefinite-programs" class="nav-link" data-scroll-target="#semidefinite-programs">Semidefinite programs</a></li>
+  <li><a href="#native-least-squares" id="toc-native-least-squares" class="nav-link" data-scroll-target="#native-least-squares">Native least squares</a></li>
+  </ul></li>
+  <li><a href="#optional-interfaces" id="toc-optional-interfaces" class="nav-link" data-scroll-target="#optional-interfaces">Optional interfaces</a></li>
   </ul>
 </nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content">
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">API reference</h1>
+</div>
 
 
 
+<div class="quarto-title-meta">
 
-<section id="api-reference" class="level1 doc doc-index">
-<h1 class="doc doc-index">API Reference</h1>
-<section id="estimators" class="level2">
-<h2 class="anchored" data-anchor-id="estimators">Estimators</h2>
-<p>Supervised estimator classes with inference helpers.</p>
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>All names below are available from <code>import pyensmallen as pe</code>. <a href="#optional-interfaces">JAX and GMM</a> load on demand.</p>
+<section id="regression" class="level2">
+<h2 class="anchored" data-anchor-id="regression">Regression</h2>
 <table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Constructor</th>
+<th style="text-align: left;">Also available as</th>
+</tr>
+</thead>
 <tbody>
 <tr class="odd">
-<td><a href="../reference/LinearRegression.html#pyensmallen.LinearRegression">LinearRegression</a></td>
-<td>Linear regression estimated by direct optimization of squared loss.</td>
+<td style="text-align: left;"><code>OLS</code></td>
+<td style="text-align: left;"><code>LinearRegression</code></td>
 </tr>
 <tr class="even">
-<td><a href="../reference/LogisticRegression.html#pyensmallen.LogisticRegression">LogisticRegression</a></td>
-<td>Binary logistic regression estimated by maximum likelihood.</td>
+<td style="text-align: left;"><code>Logit</code></td>
+<td style="text-align: left;"><code>LogisticRegression</code></td>
 </tr>
 <tr class="odd">
-<td><a href="../reference/PoissonRegression.html#pyensmallen.PoissonRegression">PoissonRegression</a></td>
-<td>Poisson regression estimated by maximum likelihood.</td>
+<td style="text-align: left;"><code>Probit</code></td>
+<td style="text-align: left;"><code>ProbitRegression</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>MultinomialLogit</code></td>
+<td style="text-align: left;"><code>MultinomialLogisticRegression</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>Poisson</code></td>
+<td style="text-align: left;"><code>PoissonRegression</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>NegativeBinomial</code></td>
+<td style="text-align: left;"><code>NegativeBinomialRegression</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>GammaRegression</code></td>
+<td style="text-align: left;"></td>
 </tr>
 </tbody>
 </table>
+<section id="constructor-options" class="level3">
+<h3 class="anchored" data-anchor-id="constructor-options">Constructor options</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 15%">
+<col style="width: 59%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>fit_intercept</code></td>
+<td style="text-align: left;"><code>True</code></td>
+<td style="text-align: left;">Prepend a constant.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>inference</code></td>
+<td style="text-align: left;"><code>True</code></td>
+<td style="text-align: left;">Compute model-based and robust covariance matrices for unconstrained fits.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>max_iterations</code></td>
+<td style="text-align: left;"><code>1000</code></td>
+<td style="text-align: left;">Limit iterations of the default solver.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>tolerance</code></td>
+<td style="text-align: left;"><code>1e-8</code></td>
+<td style="text-align: left;">Check the mean gradient norm or constrained dual gap.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>optimizer</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Use L-BFGS by default. A supplied smooth solver uses its own controls and requires <code>alpha=0</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>alpha</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Positive values constrain the full coefficient vector to radius <code>1 / alpha</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>l1_ratio</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Use 0 for L2 or 1 for L1.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>l1_smoothing</code></td>
+<td style="text-align: left;"><code>1e-6</code></td>
+<td style="text-align: left;">Retained for compatibility. Exact constraints ignore this value.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>dispersion</code></td>
+<td style="text-align: left;"><code>1.0</code></td>
+<td style="text-align: left;">Fixed NB2 dispersion, for <code>NegativeBinomial</code> only.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="methods-and-fitted-attributes" class="level3">
+<h3 class="anchored" data-anchor-id="methods-and-fitted-attributes">Methods and fitted attributes</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Call</th>
+<th style="text-align: left;">Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>fit(X, y)</code></td>
+<td style="text-align: left;">Fitted model. <code>X</code> has shape <code>(n, k)</code> and <code>y</code> has length <code>n</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>decision_function(X)</code></td>
+<td style="text-align: left;">Linear predictor, including the fitted intercept.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>predict(X)</code></td>
+<td style="text-align: left;">Conditional means or predicted labels.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>predict_proba(X)</code></td>
+<td style="text-align: left;">Class probabilities in <code>classes_</code> order for classifiers.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>score(X, y)</code></td>
+<td style="text-align: left;"><a href="../estimators.html">Model-specific score</a>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>summary(alpha=0.05, covariance_type="nonrobust")</code></td>
+<td style="text-align: left;">One row per parameter with estimate, standard error and interval limits.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>confidence_intervals(alpha=0.05, covariance_type="nonrobust")</code></td>
+<td style="text-align: left;">Two columns of interval limits.</td>
+</tr>
+</tbody>
+</table>
+<p>Use <code>covariance_type="robust"</code> for HC0. In both inference methods <code>alpha</code> is the significance level.</p>
+<ul>
+<li><strong>Coefficients</strong> are in <code>params_</code>, with separate <code>coef_</code> and <code>intercept_</code>. See <a href="../estimators.html#predict-a-class">class order</a> for multinomial logit.</li>
+<li><strong>Uncertainty</strong> is in <code>covariance_</code>, <code>std_errors_</code>, <code>coef_std_errors_</code> and <code>intercept_std_error_</code>. Prefix each with <code>robust_</code> for the sandwich estimate.</li>
+<li><strong>Diagnostics</strong> include <code>converged_</code>, <code>gradient_norm_</code>, <code>objective_value_</code> (mean loss), <code>n_evaluations_</code>, <code>optimizer_name_</code> and <code>regularization_</code>.</li>
+</ul>
+</section>
+</section>
+<section id="built-in-objectives" class="level2">
+<h2 class="anchored" data-anchor-id="built-in-objectives">Built-in objectives</h2>
+<p><code>linear_obj</code>, <code>logistic_obj</code> and <code>poisson_obj</code> take <code>(params, gradient, X, y)</code> and fill <code>gradient</code> in place. Linear regression returns the sum of squared residuals. The other two return summed negative log likelihoods, omitting the parameter-free Poisson constant.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pyensmallen <span class="im">as</span> pe</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> np.array([[<span class="fl">1.</span>], [<span class="fl">2.</span>], [<span class="fl">3.</span>]])</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> np.array([<span class="fl">2.</span>, <span class="fl">4.</span>, <span class="fl">6.</span>])</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> objective(beta, grad):</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pe.linear_obj(beta, grad, X, y)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>beta <span class="op">=</span> pe.LBFGS().optimize(objective, np.zeros(<span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="optimizers" class="level2">
 <h2 class="anchored" data-anchor-id="optimizers">Optimizers</h2>
-<p>Low-level optimizer bindings exposed from ensmallen.</p>
+<p>Expand a name for constructor arguments and defaults. Use <code>pe.__ensmallen_version__</code> to check the backend in a custom build. The <a href="../optimizers.html">optimizer guide</a> shows how to write a loss.</p>
+<section id="full-gradient" class="level3">
+<h3 class="anchored" data-anchor-id="full-gradient">Full gradient</h3>
+<p><code>optimize(loss, start)</code> calls <code>loss(params, gradient)</code>. Return a scalar and fill the gradient in place.</p>
+<details class="solver" id="L_BFGS">
+<summary>
+<code>L_BFGS / LBFGS</code>
+</summary>
+<pre><code>L_BFGS()
+L_BFGS(numBasis, maxIterations)
+L_BFGS(numBasis, maxIterations, armijoConstant, wolfe, minGradientNorm,
+    factr, maxLineSearchTrials)
+L_BFGS(numBasis, maxIterations, armijoConstant, wolfe, minGradientNorm,
+    factr, maxLineSearchTrials, minStep, maxStep)</code></pre>
+<p>
+Properties <code>numBasis, maxIterations, armijoConstant, wolfe, minGradientNorm, factr, maxLineSearchTrials, minStep, maxStep</code>
+</p>
+</details>
+<details class="solver" id="GradientDescent">
+<summary>
+<code>GradientDescent</code>
+</summary>
+<pre><code>GradientDescent(stepSize=0.01, maxIterations=100000, tolerance=1e-05)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, stepSize</code>
+</p>
+</details>
+<details class="solver" id="Lookahead">
+<summary>
+<code>Lookahead</code>
+</summary>
+<pre><code>Lookahead(stepSize=0.5, k=5, maxIterations=100000, tolerance=1e-05)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, stepSize</code>
+</p>
+</details>
+<details class="solver" id="DeltaBarDelta">
+<summary>
+<code>DeltaBarDelta</code>
+</summary>
+<pre><code>DeltaBarDelta(stepSize=1.0, maxIterations=100000, tolerance=1e-05,
+    kappa=0.2, phi=0.2, theta=0.5, minStepSize=1e-08, resetPolicy=True)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, stepSize</code>
+</p>
+</details>
+<details class="solver" id="MomentumDeltaBarDelta">
+<summary>
+<code>MomentumDeltaBarDelta</code>
+</summary>
+<pre><code>MomentumDeltaBarDelta(stepSize=1.0, maxIterations=100000,
+    tolerance=1e-05, kappa=0.2, phi=0.8, momentum=0.5, minGain=1e-08,
+    resetPolicy=True)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, stepSize</code>
+</p>
+</details>
+<details class="solver" id="CyclicCD">
+<summary>
+<code>CyclicCD</code>
+</summary>
+<pre><code>CyclicCD(stepSize=0.01, maxIterations=100000, tolerance=1e-05,
+    updateInterval=1000)</code></pre>
+</details>
+<details class="solver" id="GreedyCD">
+<summary>
+<code>GreedyCD</code>
+</summary>
+<pre><code>GreedyCD(stepSize=0.01, maxIterations=100000, tolerance=1e-05,
+    updateInterval=1000)</code></pre>
+</details>
+<details class="solver" id="RandomCD">
+<summary>
+<code>RandomCD / CD</code>
+</summary>
+<pre><code>RandomCD(stepSize=0.01, maxIterations=100000, tolerance=1e-05,
+    updateInterval=1000)</code></pre>
+</details>
+</section>
+<section id="mini-batches" class="level3">
+<h3 class="anchored" data-anchor-id="mini-batches">Mini-batches</h3>
+<p>These accept the full gradient interface and <code>optimize_batches(loss, start, n_samples, seed=0)</code>. The batch loss receives <code>(params, gradient, indices)</code>.</p>
+<details class="solver" id="AMSBound">
+<summary>
+<code>AMSBound</code>
+</summary>
+<pre><code>AMSBound(stepSize=0.001, batchSize=32, finalLr=0.1, gamma=0.001,
+    beta1=0.9, beta2=0.999, eps=1e-08, maxIterations=100000,
+    tolerance=1e-05, shuffle=True, resetPolicy=True,
+    exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="AMSGrad">
+<summary>
+<code>AMSGrad</code>
+</summary>
+<pre><code>AMSGrad(stepSize=0.001, batchSize=32, beta1=0.9, beta2=0.999, eps=1e-08,
+    maxIterations=100000, tolerance=1e-05, shuffle=True,
+    resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective, beta1, beta2, epsilon</code>
+</p>
+</details>
+<details class="solver" id="AdaBelief">
+<summary>
+<code>AdaBelief</code>
+</summary>
+<pre><code>AdaBelief(stepSize=0.001, batchSize=32, beta1=0.9, beta2=0.999,
+    eps=1e-12, maxIterations=100000, tolerance=1e-05, shuffle=True,
+    resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective, beta1, beta2, epsilon</code>
+</p>
+</details>
+<details class="solver" id="AdaBound">
+<summary>
+<code>AdaBound</code>
+</summary>
+<pre><code>AdaBound(stepSize=0.001, batchSize=32, finalLr=0.1, gamma=0.001,
+    beta1=0.9, beta2=0.999, eps=1e-08, maxIterations=100000,
+    tolerance=1e-05, shuffle=True, resetPolicy=True,
+    exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="AdaDelta">
+<summary>
+<code>AdaDelta</code>
+</summary>
+<pre><code>AdaDelta(stepSize=1.0, batchSize=32, rho=0.95, eps=1e-06,
+    maxIterations=100000, tolerance=1e-05, shuffle=True,
+    resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="AdaGrad">
+<summary>
+<code>AdaGrad</code>
+</summary>
+<pre><code>AdaGrad(stepSize=0.01, batchSize=32, eps=1e-08, maxIterations=100000,
+    tolerance=1e-05, shuffle=True, resetPolicy=True,
+    exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective, epsilon</code>
+</p>
+</details>
+<details class="solver" id="AdaMax">
+<summary>
+<code>AdaMax</code>
+</summary>
+<pre><code>AdaMax(stepSize=0.001, batchSize=32, beta1=0.9, beta2=0.999, eps=1e-08,
+    maxIterations=100000, tolerance=1e-05, shuffle=True,
+    resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective, beta1, beta2, epsilon</code>
+</p>
+</details>
+<details class="solver" id="AdaSqrt">
+<summary>
+<code>AdaSqrt</code>
+</summary>
+<pre><code>AdaSqrt(stepSize=0.01, batchSize=32, eps=1e-08, maxIterations=100000,
+    tolerance=1e-05, shuffle=True, resetPolicy=True,
+    exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective, epsilon</code>
+</p>
+</details>
+<details class="solver" id="Adam">
+<summary>
+<code>Adam</code>
+</summary>
+<pre><code>Adam(stepSize=0.001, batchSize=32, beta1=0.9, beta2=0.999, eps=1e-08,
+    maxIterations=100000, tolerance=1e-05, shuffle=True,
+    resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective, beta1, beta2, epsilon</code>
+</p>
+</details>
+<details class="solver" id="BigBatchSGD">
+<summary>
+<code>BigBatchSGD</code>
+</summary>
+<pre><code>BigBatchSGD(batchSize=1000, stepSize=0.01, batchDelta=0.1,
+    maxIterations=100000, tolerance=1e-05, shuffle=True,
+    exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize</code>
+</p>
+</details>
+<details class="solver" id="DemonAMSGrad">
+<summary>
+<code>DemonAMSGrad</code>
+</summary>
+<pre><code>DemonAMSGrad(stepSize=0.001, batchSize=32, momentum=0.9, beta1=0.9,
+    beta2=0.999, eps=1e-08, maxIterations=100000, tolerance=1e-05,
+    shuffle=True, resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="DemonAdaMax">
+<summary>
+<code>DemonAdaMax</code>
+</summary>
+<pre><code>DemonAdaMax(stepSize=0.001, batchSize=32, momentum=0.9, beta1=0.9,
+    beta2=0.999, eps=1e-08, maxIterations=100000, tolerance=1e-05,
+    shuffle=True, resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="DemonAdam">
+<summary>
+<code>DemonAdam</code>
+</summary>
+<pre><code>DemonAdam(stepSize=0.001, batchSize=32, momentum=0.9, beta1=0.9,
+    beta2=0.999, eps=1e-08, maxIterations=100000, tolerance=1e-05,
+    shuffle=True, resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="DemonNadaMax">
+<summary>
+<code>DemonNadaMax</code>
+</summary>
+<pre><code>DemonNadaMax(stepSize=0.001, batchSize=32, momentum=0.9, beta1=0.9,
+    beta2=0.999, eps=1e-08, maxIterations=100000, tolerance=1e-05,
+    shuffle=True, resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="DemonNadam">
+<summary>
+<code>DemonNadam</code>
+</summary>
+<pre><code>DemonNadam(stepSize=0.001, batchSize=32, momentum=0.9, beta1=0.9,
+    beta2=0.999, eps=1e-08, maxIterations=100000, tolerance=1e-05,
+    shuffle=True, resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="DemonOptimisticAdam">
+<summary>
+<code>DemonOptimisticAdam</code>
+</summary>
+<pre><code>DemonOptimisticAdam(stepSize=0.001, batchSize=32, momentum=0.9,
+    beta1=0.9, beta2=0.999, eps=1e-08, maxIterations=100000,
+    tolerance=1e-05, shuffle=True, resetPolicy=True,
+    exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="DemonSGD">
+<summary>
+<code>DemonSGD</code>
+</summary>
+<pre><code>DemonSGD(stepSize=0.001, batchSize=32, momentum=0.9,
+    maxIterations=100000, tolerance=1e-05, shuffle=True,
+    resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="Eve">
+<summary>
+<code>Eve</code>
+</summary>
+<pre><code>Eve(stepSize=0.001, batchSize=32, beta1=0.9, beta2=0.999, beta3=0.999,
+    eps=1e-08, clip=10.0, maxIterations=100000, tolerance=1e-05,
+    shuffle=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize</code>
+</p>
+</details>
+<details class="solver" id="FTML">
+<summary>
+<code>FTML</code>
+</summary>
+<pre><code>FTML(stepSize=0.001, batchSize=32, beta1=0.9, beta2=0.999, eps=1e-08,
+    maxIterations=100000, tolerance=1e-05, shuffle=True,
+    resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective, beta1, beta2, epsilon</code>
+</p>
+</details>
+<details class="solver" id="IQN">
+<summary>
+<code>IQN</code>
+</summary>
+<pre><code>IQN(stepSize=0.01, batchSize=10, maxIterations=100000, tolerance=1e-05)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize</code>
+</p>
+</details>
+<details class="solver" id="Katyusha">
+<summary>
+<code>Katyusha</code>
+</summary>
+<pre><code>Katyusha(convexity=1.0, lipschitz=10.0, batchSize=32,
+    maxIterations=1000, innerIterations=0, tolerance=1e-05,
+    shuffle=True)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize</code>
+</p>
+</details>
+<details class="solver" id="KatyushaProximal">
+<summary>
+<code>KatyushaProximal</code>
+</summary>
+<pre><code>KatyushaProximal(convexity=1.0, lipschitz=10.0, batchSize=32,
+    maxIterations=1000, innerIterations=0, tolerance=1e-05,
+    shuffle=True)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize</code>
+</p>
+</details>
+<details class="solver" id="MomentumSGD">
+<summary>
+<code>MomentumSGD</code>
+</summary>
+<pre><code>MomentumSGD(stepSize=0.01, batchSize=32, momentum=0.5,
+    maxIterations=100000, tolerance=1e-05, shuffle=True)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="NadaMax">
+<summary>
+<code>NadaMax</code>
+</summary>
+<pre><code>NadaMax(stepSize=0.001, batchSize=32, beta1=0.9, beta2=0.999, eps=1e-08,
+    maxIterations=100000, tolerance=1e-05, shuffle=True,
+    resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective, beta1, beta2, epsilon</code>
+</p>
+</details>
+<details class="solver" id="Nadam">
+<summary>
+<code>Nadam</code>
+</summary>
+<pre><code>Nadam(stepSize=0.001, batchSize=32, beta1=0.9, beta2=0.999, eps=1e-08,
+    maxIterations=100000, tolerance=1e-05, shuffle=True,
+    resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective, beta1, beta2, epsilon</code>
+</p>
+</details>
+<details class="solver" id="NesterovMomentumSGD">
+<summary>
+<code>NesterovMomentumSGD</code>
+</summary>
+<pre><code>NesterovMomentumSGD(stepSize=0.01, batchSize=32, momentum=0.5,
+    maxIterations=100000, tolerance=1e-05, shuffle=True)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="OptimisticAdam">
+<summary>
+<code>OptimisticAdam</code>
+</summary>
+<pre><code>OptimisticAdam(stepSize=0.001, batchSize=32, beta1=0.9, beta2=0.999,
+    eps=1e-08, maxIterations=100000, tolerance=1e-05, shuffle=True,
+    resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective, beta1, beta2, epsilon</code>
+</p>
+</details>
+<details class="solver" id="Padam">
+<summary>
+<code>Padam</code>
+</summary>
+<pre><code>Padam(stepSize=0.001, batchSize=32, beta1=0.9, beta2=0.999,
+    partial=0.25, eps=1e-08, maxIterations=100000, tolerance=1e-05,
+    shuffle=True, resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="QHAdam">
+<summary>
+<code>QHAdam</code>
+</summary>
+<pre><code>QHAdam(stepSize=0.001, batchSize=32, v1=0.7, v2=1.0, beta1=0.9,
+    beta2=0.999, eps=1e-08, maxIterations=100000, tolerance=1e-05,
+    shuffle=True, resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="QHSGD">
+<summary>
+<code>QHSGD</code>
+</summary>
+<pre><code>QHSGD(stepSize=0.01, batchSize=32, v=0.7, momentum=0.999,
+    maxIterations=100000, tolerance=1e-05, shuffle=True)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="RMSProp">
+<summary>
+<code>RMSProp</code>
+</summary>
+<pre><code>RMSProp(stepSize=0.01, batchSize=32, alpha=0.99, eps=1e-08,
+    maxIterations=100000, tolerance=1e-05, shuffle=True,
+    resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="SARAH">
+<summary>
+<code>SARAH</code>
+</summary>
+<pre><code>SARAH(stepSize=0.01, batchSize=32, maxIterations=1000,
+    innerIterations=0, tolerance=1e-05, shuffle=True)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize</code>
+</p>
+</details>
+<details class="solver" id="SARAH_Plus">
+<summary>
+<code>SARAH_Plus</code>
+</summary>
+<pre><code>SARAH_Plus(stepSize=0.01, batchSize=32, maxIterations=1000,
+    innerIterations=0, tolerance=1e-05, shuffle=True)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize</code>
+</p>
+</details>
+<details class="solver" id="SGD">
+<summary>
+<code>SGD / StandardSGD</code>
+</summary>
+<pre><code>SGD(stepSize=0.01, batchSize=32, maxIterations=100000, tolerance=1e-05,
+    shuffle=True)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="SGDR">
+<summary>
+<code>SGDR</code>
+</summary>
+<pre><code>SGDR(epochRestart=50, multFactor=2.0, batchSize=1000, stepSize=0.01,
+    maxIterations=100000, tolerance=1e-05, shuffle=True)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="SMORMS3">
+<summary>
+<code>SMORMS3</code>
+</summary>
+<pre><code>SMORMS3(stepSize=0.001, batchSize=32, eps=1e-16, maxIterations=100000,
+    tolerance=1e-05, shuffle=True, resetPolicy=True,
+    exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective, epsilon</code>
+</p>
+</details>
+<details class="solver" id="SPALeRASGD">
+<summary>
+<code>SPALeRASGD</code>
+</summary>
+<pre><code>SPALeRASGD(stepSize=0.01, batchSize=32, maxIterations=100000,
+    tolerance=1e-05, lambda_=0.01, alpha=0.001, eps=1e-06,
+    adaptRate=3.1e-08, shuffle=True)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="SVRG">
+<summary>
+<code>SVRG</code>
+</summary>
+<pre><code>SVRG(stepSize=0.01, batchSize=32, maxIterations=1000, innerIterations=0,
+    tolerance=1e-05, shuffle=True)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize</code>
+</p>
+</details>
+<details class="solver" id="SVRG_BB">
+<summary>
+<code>SVRG_BB</code>
+</summary>
+<pre><code>SVRG_BB(stepSize=0.01, batchSize=32, maxIterations=1000,
+    innerIterations=0, tolerance=1e-05, shuffle=True)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize</code>
+</p>
+</details>
+<details class="solver" id="SWATS">
+<summary>
+<code>SWATS</code>
+</summary>
+<pre><code>SWATS(stepSize=0.001, batchSize=32, beta1=0.9, beta2=0.999, eps=1e-08,
+    maxIterations=100000, tolerance=1e-05, shuffle=True,
+    resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective, beta1, beta2, epsilon</code>
+</p>
+</details>
+<details class="solver" id="SnapshotSGDR">
+<summary>
+<code>SnapshotSGDR</code>
+</summary>
+<pre><code>SnapshotSGDR(epochRestart=50, multFactor=2.0, batchSize=1000,
+    stepSize=0.01, maxIterations=100000, tolerance=1e-05, shuffle=True,
+    snapshots=5, accumulate=True)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="WNGrad">
+<summary>
+<code>WNGrad</code>
+</summary>
+<pre><code>WNGrad(stepSize=0.562, batchSize=32, maxIterations=100000,
+    tolerance=1e-05, shuffle=True, resetPolicy=True,
+    exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective</code>
+</p>
+</details>
+<details class="solver" id="Yogi">
+<summary>
+<code>Yogi</code>
+</summary>
+<pre><code>Yogi(stepSize=0.001, batchSize=32, beta1=0.9, beta2=0.999, eps=1e-08,
+    maxIterations=100000, tolerance=1e-05, shuffle=True,
+    resetPolicy=True, exactObjective=False)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, batchSize, stepSize, shuffle, resetPolicy, exactObjective, beta1, beta2, epsilon</code>
+</p>
+</details>
+</section>
+<section id="penalties-and-constraints" class="level3">
+<h3 class="anchored" data-anchor-id="penalties-and-constraints">Penalties and constraints</h3>
+<p>FBS, FASTA and FISTA add an L1 penalty to the smooth loss. <code>FrankWolfe(p, weights)</code> takes positive weights by position and constrains the Lp norm of <code>weights * params</code> to at most one. <code>SimplexFrankWolfe</code> uses the unit simplex. <code>AugLagrangian</code> takes a list of equality constraints after <code>loss, start</code>.</p>
+<details class="solver" id="FBS">
+<summary>
+<code>FBS</code>
+</summary>
+<pre><code>FBS(l1=0.0, stepSize=0.001, maxIterations=10000, tolerance=1e-10)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance, stepSize</code>
+</p>
+</details>
+<details class="solver" id="FASTA">
+<summary>
+<code>FASTA</code>
+</summary>
+<pre><code>FASTA(l1=0.0, maxIterations=10000, tolerance=1e-07,
+    estimateStepSize=True, maxStepSize=0.001)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance</code>
+</p>
+</details>
+<details class="solver" id="FISTA">
+<summary>
+<code>FISTA</code>
+</summary>
+<pre><code>FISTA(l1=0.0, maxIterations=10000, tolerance=1e-10,
+    estimateStepSize=True, maxStepSize=0.001)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance</code>
+</p>
+</details>
+<details class="solver" id="FrankWolfe">
+<summary>
+<code>FrankWolfe</code>
+</summary>
+<pre><code>FrankWolfe(p=2.0, max_iterations=100000, tolerance=1e-10)
+FrankWolfe(p, weights, max_iterations=100000, tolerance=1e-10)</code></pre>
+</details>
+<details class="solver" id="SimplexFrankWolfe">
+<summary>
+<code>SimplexFrankWolfe</code>
+</summary>
+<pre><code>SimplexFrankWolfe(maxIterations=100000, tolerance=1e-10)</code></pre>
+<p>
+Properties <code>maxIterations, tolerance</code>
+</p>
+</details>
+<details class="solver" id="AugLagrangian">
+<summary>
+<code>AugLagrangian</code>
+</summary>
+<pre><code>AugLagrangian(maxIterations=1000)</code></pre>
+</details>
+</section>
+<section id="value-only" class="level3">
+<h3 class="anchored" data-anchor-id="value-only">Value only</h3>
+<p><code>optimize(value, start)</code> takes a scalar function of the parameter vector. For <code>GridSearch</code>, pass category counts in place of the start vector.</p>
+<details class="solver" id="CMAES">
+<summary>
+<code>CMAES</code>
+</summary>
+<pre><code>CMAES(populationSize=0, maxIterations=1000, tolerance=1e-05,
+    stepSize=0.0)</code></pre>
+</details>
+<details class="solver" id="ActiveCMAES">
+<summary>
+<code>ActiveCMAES</code>
+</summary>
+<pre><code>ActiveCMAES(populationSize=0, maxIterations=1000, tolerance=1e-05,
+    stepSize=0.0)</code></pre>
+</details>
+<details class="solver" id="IPOP_CMAES">
+<summary>
+<code>IPOP_CMAES</code>
+</summary>
+<pre><code>IPOP_CMAES(populationSize=0, maxIterations=1000, tolerance=1e-05,
+    stepSize=0.0)</code></pre>
+</details>
+<details class="solver" id="BIPOP_CMAES">
+<summary>
+<code>BIPOP_CMAES</code>
+</summary>
+<pre><code>BIPOP_CMAES(populationSize=0, maxIterations=1000, tolerance=1e-05,
+    stepSize=0.0)</code></pre>
+</details>
+<details class="solver" id="CNE">
+<summary>
+<code>CNE</code>
+</summary>
+<pre><code>CNE(populationSize=500, maxGenerations=5000, mutationProb=0.1,
+    mutationSize=0.02, selectPercent=0.2, tolerance=1e-05)</code></pre>
+</details>
+<details class="solver" id="DE">
+<summary>
+<code>DE</code>
+</summary>
+<pre><code>DE(populationSize=100, maxGenerations=2000, crossoverRate=0.6,
+    differentialWeight=0.8, tolerance=1e-05)</code></pre>
+</details>
+<details class="solver" id="PSO">
+<summary>
+<code>PSO / LBestPSO</code>
+</summary>
+<pre><code>PSO(numParticles=64, lowerBound=0.0, upperBound=1.0, maxIterations=3000,
+    horizonSize=350, impTolerance=1e-10)</code></pre>
+</details>
+<details class="solver" id="SA">
+<summary>
+<code>SA</code>
+</summary>
+<pre><code>SA(maxIterations=1000000, initT=10000.0, initMoves=1000,
+    tolerance=1e-05)</code></pre>
+</details>
+<details class="solver" id="SPSA">
+<summary>
+<code>SPSA</code>
+</summary>
+<pre><code>SPSA(alpha=0.602, gamma=0.101, stepSize=0.16, evaluationStepSize=0.3,
+    maxIterations=100000, tolerance=1e-05)</code></pre>
+</details>
+<details class="solver" id="GridSearch">
+<summary>
+<code>GridSearch</code>
+</summary>
+<pre><code>GridSearch()</code></pre>
+</details>
+</section>
+<section id="two-objectives" class="level3">
+<h3 class="anchored" data-anchor-id="two-objectives">Two objectives</h3>
+<p><code>optimize([f, g], start)</code> returns the final population and the two objective values per candidate.</p>
+<details class="solver" id="MOEAD">
+<summary>
+<code>MOEAD / DefaultMOEAD</code>
+</summary>
+<pre><code>MOEAD(populationSize=100, maxGenerations=500, neighborSize=20,
+    lowerBound=0.0, upperBound=1.0)</code></pre>
+</details>
+<details class="solver" id="BBSMOEAD">
+<summary>
+<code>BBSMOEAD</code>
+</summary>
+<pre><code>BBSMOEAD(populationSize=100, maxGenerations=500, neighborSize=20,
+    lowerBound=0.0, upperBound=1.0)</code></pre>
+</details>
+<details class="solver" id="DirichletMOEAD">
+<summary>
+<code>DirichletMOEAD</code>
+</summary>
+<pre><code>DirichletMOEAD(populationSize=100, maxGenerations=500, neighborSize=20,
+    lowerBound=0.0, upperBound=1.0)</code></pre>
+</details>
+</section>
+<section id="semidefinite-programs" class="level3">
+<h3 class="anchored" data-anchor-id="semidefinite-programs">Semidefinite programs</h3>
+<p><code>PrimalDualSolver().optimize(C, constraints, b)</code> minimizes the trace of <code>C @ X</code> over positive semidefinite matrices subject to <code>trace(constraints[i] @ X) == b[i]</code>. <code>LRSDP</code> takes an initial factor as a fourth argument and returns a factor <code>R</code> with <code>X = R @ R.T</code>.</p>
+<details class="solver" id="PrimalDualSolver">
+<summary>
+<code>PrimalDualSolver</code>
+</summary>
+<pre><code>PrimalDualSolver(maxIterations=1000, tau=0.99, normXzTol=1e-07,
+    primalInfeasTol=1e-07, dualInfeasTol=1e-07)</code></pre>
+</details>
+<details class="solver" id="LRSDP">
+<summary>
+<code>LRSDP</code>
+</summary>
+<pre><code>LRSDP(maxIterations=1000)</code></pre>
+</details>
+</section>
+<section id="native-least-squares" class="level3">
+<h3 class="anchored" data-anchor-id="native-least-squares">Native least squares</h3>
+<p><code>ParallelSGD().optimize(X, y, start)</code> takes a design including any intercept. Check <code>pe.__openmp__</code> for thread support.</p>
+<details class="solver" id="ParallelSGD">
+<summary>
+<code>ParallelSGD</code>
+</summary>
+<pre><code>ParallelSGD(stepSize=0.01, maxIterations=1000, threadShareSize=0,
+    tolerance=1e-05, shuffle=True)</code></pre>
+</details>
+</section>
+</section>
+<section id="optional-interfaces" class="level2">
+<h2 class="anchored" data-anchor-id="optional-interfaces">Optional interfaces</h2>
 <table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Call</th>
+<th style="text-align: left;">Purpose</th>
+</tr>
+</thead>
 <tbody>
 <tr class="odd">
-<td><a href="../reference/L_BFGS.html#pyensmallen.L_BFGS">L_BFGS</a></td>
-<td>Limited-memory BFGS optimizer for smooth objectives.</td>
+<td style="text-align: left;"><code>JaxObjective(loss, jit=True)</code></td>
+<td style="text-align: left;">Differentiate a scalar JAX loss for a smooth optimizer.</td>
 </tr>
 <tr class="even">
-<td><a href="../reference/FrankWolfe.html#pyensmallen.FrankWolfe">FrankWolfe</a></td>
-<td>Frank-Wolfe optimizer over an L_p ball constraint.</td>
+<td style="text-align: left;"><code>GMM(moment_cond, weighting_matrix="optimal")</code></td>
+<td style="text-align: left;">Create a two-step estimator. Also named <code>EnsmallenEstimator</code>.</td>
 </tr>
 <tr class="odd">
-<td><a href="../reference/SimplexFrankWolfe.html#pyensmallen.SimplexFrankWolfe">SimplexFrankWolfe</a></td>
-<td>Frank-Wolfe optimizer specialized to simplex constraints.</td>
+<td style="text-align: left;"><code>GMM.iv_moment(Z, y, X, beta)</code></td>
+<td style="text-align: left;">Return the linear IV moments, one row per observation.</td>
 </tr>
 <tr class="even">
-<td><a href="../reference/Adam.html#pyensmallen.Adam">Adam</a></td>
-<td>First-order Adam-family optimizer for differentiable objectives.</td>
+<td style="text-align: left;"><code>fit(Z, y, X, verbose=False)</code></td>
+<td style="text-align: left;">Fit the moment model. Read <code>theta_</code>, <code>W_</code> and <code>std_errors_</code> from the result.</td>
 </tr>
 <tr class="odd">
-<td><a href="../reference/AdaMax.html#pyensmallen.AdaMax">AdaMax</a></td>
-<td>AdaMax optimizer, a max-norm variant of Adam.</td>
+<td style="text-align: left;"><code>summary(prec=4, param_names=None)</code></td>
+<td style="text-align: left;">Return a pandas table with estimates, tests and 95% intervals.</td>
 </tr>
 <tr class="even">
-<td><a href="../reference/AMSGrad.html#pyensmallen.AMSGrad">AMSGrad</a></td>
-<td>AMSGrad optimizer, a monotone-variance variant of Adam.</td>
+<td style="text-align: left;"><code>bootstrap_scores(n_bootstrap=1000, seed=None, verbose=False)</code></td>
+<td style="text-align: left;">Resample scores at the estimate.</td>
 </tr>
 <tr class="odd">
-<td><a href="../reference/OptimisticAdam.html#pyensmallen.OptimisticAdam">OptimisticAdam</a></td>
-<td>Optimistic Adam optimizer.</td>
-</tr>
-<tr class="even">
-<td><a href="../reference/Nadam.html#pyensmallen.Nadam">Nadam</a></td>
-<td>Nadam optimizer.</td>
+<td style="text-align: left;"><code>bootstrap_full(n_bootstrap=1000, seed=None, batch_size=50, verbose=False)</code></td>
+<td style="text-align: left;">Refit on resampled observations.</td>
 </tr>
 </tbody>
 </table>
-</section>
-<section id="objectives-and-gmm" class="level2">
-<h2 class="anchored" data-anchor-id="objectives-and-gmm">Objectives and GMM</h2>
-<p>Low-level objectives and the GMM estimator interface.</p>
-<table class="caption-top table">
-<tbody>
-<tr class="odd">
-<td><a href="../reference/linear_obj.html#pyensmallen.linear_obj">linear_obj</a></td>
-<td>Least Squares Loss for Linear Regression.</td>
-</tr>
-<tr class="even">
-<td><a href="../reference/logistic_obj.html#pyensmallen.logistic_obj">logistic_obj</a></td>
-<td>Logistic likelihood for Logistic Regression. Already negated; to be minimize.</td>
-</tr>
-<tr class="odd">
-<td><a href="../reference/poisson_obj.html#pyensmallen.poisson_obj">poisson_obj</a></td>
-<td>Poisson Likelihood for Poisson Regression. Already negated; to be minimize.</td>
-</tr>
-<tr class="even">
-<td><a href="../reference/EnsmallenEstimator.html#pyensmallen.EnsmallenEstimator">EnsmallenEstimator</a></td>
-<td>Generalized method of moments estimator with JAX-powered derivatives.</td>
-</tr>
-</tbody>
-</table>
+<p>Both bootstrap methods return standard errors and populate <code>bootstrap_thetas_</code> and <code>bootstrap_std_errors_</code>. See the <a href="../gmm.html#estimate-an-iv-model">IV example</a>.</p>
 
 
-</section>
 </section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
-window.document.addEventListener("DOMContentLoaded", function (event) {
-  const toggleBodyColorMode = (bsSheetEl) => {
-    const mode = bsSheetEl.getAttribute("data-mode");
-    const bodyEl = window.document.querySelector("body");
-    if (mode === "dark") {
-      bodyEl.classList.add("quarto-dark");
-      bodyEl.classList.remove("quarto-light");
-    } else {
-      bodyEl.classList.add("quarto-light");
-      bodyEl.classList.remove("quarto-dark");
-    }
-  }
-  const toggleBodyColorPrimary = () => {
-    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
-    if (bsSheetEl) {
-      toggleBodyColorMode(bsSheetEl);
-    }
-  }
-  toggleBodyColorPrimary();  
-  const icon = "";
-  const anchorJS = new window.AnchorJS();
-  anchorJS.options = {
-    placement: 'right',
-    icon: icon
-  };
-  anchorJS.add('.anchored');
-  const isCodeAnnotation = (el) => {
-    for (const clz of el.classList) {
-      if (clz.startsWith('code-annotation-')) {                     
-        return true;
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
       }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
     }
-    return false;
-  }
-  const onCopySuccess = function(e) {
-    // button target
-    const button = e.trigger;
-    // don't keep focus
-    button.blur();
-    // flash "checked"
-    button.classList.add('code-copy-button-checked');
-    var currentTitle = button.getAttribute("title");
-    button.setAttribute("title", "Copied!");
-    let tooltip;
-    if (window.bootstrap) {
-      button.setAttribute("data-bs-toggle", "tooltip");
-      button.setAttribute("data-bs-placement", "left");
-      button.setAttribute("data-bs-title", "Copied!");
-      tooltip = new bootstrap.Tooltip(button, 
-        { trigger: "manual", 
-          customClass: "code-copy-button-tooltip",
-          offset: [0, -8]});
-      tooltip.show();    
-    }
-    setTimeout(function() {
-      if (tooltip) {
-        tooltip.hide();
-        button.removeAttribute("data-bs-title");
-        button.removeAttribute("data-bs-toggle");
-        button.removeAttribute("data-bs-placement");
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
       }
-      button.setAttribute("title", currentTitle);
-      button.classList.remove('code-copy-button-checked');
-    }, 1000);
-    // clear code selection
-    e.clearSelection();
-  }
-  const getTextToCopy = function(trigger) {
-      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
       for (const childEl of codeEl.children) {
         if (isCodeAnnotation(childEl)) {
           childEl.remove();
         }
       }
       return codeEl.innerText;
-  }
-  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
-    text: getTextToCopy
-  });
-  clipboard.on('success', onCopySuccess);
-  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
-    // For code content inside modals, clipBoardJS needs to be initialized with a container option
-    // TODO: Check when it could be a function (https://github.com/zenorocha/clipboard.js/issues/860)
-    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
-      text: getTextToCopy,
-      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
     });
-    clipboardModal.on('success', onCopySuccess);
-  }
-    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
-    var mailtoRegex = new RegExp(/^mailto:/);
-      var filterRegex = new RegExp('/' + window.location.host + '/');
-    var isInternal = (href) => {
-        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
     }
-    // Inspect non-navigation links and adorn them if external
- 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
-    for (var i=0; i<links.length; i++) {
-      const link = links[i];
-      if (!isInternal(link.href)) {
-        // undo the damage that might have been done by quarto-nav.js in the case of
-        // links that we want to consider external
-        if (link.dataset.originalHref !== undefined) {
-          link.href = link.dataset.originalHref;
-        }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/apoorvalal\.github\.io\/pyensmallen\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
-    }
-  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
-    const config = {
-      allowHTML: true,
-      maxWidth: 500,
-      delay: 100,
-      arrow: false,
-      appendTo: function(el) {
-          return el.parentElement;
-      },
-      interactive: true,
-      interactiveBorder: 10,
-      theme: 'quarto',
-      placement: 'bottom-start',
-    };
-    if (contentFn) {
-      config.content = contentFn;
-    }
-    if (onTriggerFn) {
-      config.onTrigger = onTriggerFn;
-    }
-    if (onUntriggerFn) {
-      config.onUntrigger = onUntriggerFn;
-    }
-    window.tippy(el, config); 
-  }
-  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
-  for (var i=0; i<noterefs.length; i++) {
-    const ref = noterefs[i];
-    tippyHover(ref, function() {
-      // use id or data attribute instead here
-      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
-      try { href = new URL(href).hash; } catch {}
-      const id = href.replace(/^#\/?/, "");
-      const note = window.document.getElementById(id);
-      if (note) {
-        return note.innerHTML;
-      } else {
-        return "";
-      }
-    });
-  }
-  const xrefs = window.document.querySelectorAll('a.quarto-xref');
-  const processXRef = (id, note) => {
-    // Strip column container classes
-    const stripColumnClz = (el) => {
-      el.classList.remove("page-full", "page-columns");
-      if (el.children) {
-        for (const child of el.children) {
-          stripColumnClz(child);
-        }
-      }
-    }
-    stripColumnClz(note)
-    if (id === null || id.startsWith('sec-')) {
-      // Special case sections, only their first couple elements
-      const container = document.createElement("div");
-      if (note.children && note.children.length > 2) {
-        container.appendChild(note.children[0].cloneNode(true));
-        for (let i = 1; i < note.children.length; i++) {
-          const child = note.children[i];
-          if (child.tagName === "P" && child.innerText === "") {
-            continue;
-          } else {
-            container.appendChild(child.cloneNode(true));
-            break;
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
           }
         }
-        if (window.Quarto?.typesetMath) {
-          window.Quarto.typesetMath(container);
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
         }
-        return container.innerHTML
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
       } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
         if (window.Quarto?.typesetMath) {
           window.Quarto.typesetMath(note);
         }
-        return note.innerHTML;
-      }
-    } else {
-      // Remove any anchor links if they are present
-      const anchorLink = note.querySelector('a.anchorjs-link');
-      if (anchorLink) {
-        anchorLink.remove();
-      }
-      if (window.Quarto?.typesetMath) {
-        window.Quarto.typesetMath(note);
-      }
-      // TODO in 1.5, we should make sure this works without a callout special case
-      if (note.classList.contains("callout")) {
-        return note.outerHTML;
-      } else {
-        return note.innerHTML;
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
       }
     }
-  }
-  for (var i=0; i<xrefs.length; i++) {
-    const xref = xrefs[i];
-    tippyHover(xref, undefined, function(instance) {
-      instance.disable();
-      let url = xref.getAttribute('href');
-      let hash = undefined; 
-      if (url.startsWith('#')) {
-        hash = url;
-      } else {
-        try { hash = new URL(url).hash; } catch {}
-      }
-      if (hash) {
-        const id = hash.replace(/^#\/?/, "");
-        const note = window.document.getElementById(id);
-        if (note !== null) {
-          try {
-            const html = processXRef(id, note.cloneNode(true));
-            instance.setContent(html);
-          } finally {
-            instance.enable();
-            instance.show();
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
           }
         } else {
-          // See if we can fetch this
-          fetch(url.split('#')[0])
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
           .then(res => res.text())
           .then(html => {
             const parser = new DOMParser();
             const htmlDoc = parser.parseFromString(html, "text/html");
-            const note = htmlDoc.getElementById(id);
+            const note = htmlDoc.querySelector('main.content');
             if (note !== null) {
-              const html = processXRef(id, note);
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
               instance.setContent(html);
             } 
           }).finally(() => {
@@ -622,65 +1701,55 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
             instance.show();
           });
         }
-      } else {
-        // See if we can fetch a full url (with no hash to target)
-        // This is a special case and we should probably do some content thinning / targeting
-        fetch(url)
-        .then(res => res.text())
-        .then(html => {
-          const parser = new DOMParser();
-          const htmlDoc = parser.parseFromString(html, "text/html");
-          const note = htmlDoc.querySelector('main.content');
-          if (note !== null) {
-            // This should only happen for chapter cross references
-            // (since there is no id in the URL)
-            // remove the first header
-            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
-              note.children[0].remove();
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
             }
-            const html = processXRef(null, note);
-            instance.setContent(html);
-          } 
-        }).finally(() => {
-          instance.enable();
-          instance.show();
-        });
-      }
-    }, function(instance) {
-    });
-  }
-      let selectedAnnoteEl;
-      const selectorForAnnotation = ( cell, annotation) => {
-        let cellAttr = 'data-code-cell="' + cell + '"';
-        let lineAttr = 'data-code-annotation="' +  annotation + '"';
-        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
-        return selector;
-      }
-      const selectCodeLines = (annoteEl) => {
-        const doc = window.document;
-        const targetCell = annoteEl.getAttribute("data-target-cell");
-        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
-        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
-        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
-        const lineIds = lines.map((line) => {
-          return targetCell + "-" + line;
-        })
-        let top = null;
-        let height = null;
-        let parent = null;
-        if (lineIds.length > 0) {
-            //compute the position of the single el (top and bottom and make a div)
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
             const el = window.document.getElementById(lineIds[0]);
-            top = el.offsetTop;
-            height = el.offsetHeight;
-            parent = el.parentElement.parentElement;
-          if (lineIds.length > 1) {
             const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-            height = bottom - top;
-          }
-          if (top !== null && height !== null && parent !== null) {
-            // cook up a div (if necessary) and position it 
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
             let div = window.document.getElementById("code-annotation-line-highlight");
             if (div === null) {
               div = window.document.createElement("div");
@@ -688,9 +1757,7 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
               div.style.position = 'absolute';
               parent.appendChild(div);
             }
-            div.style.top = top - 2 + "px";
-            div.style.height = height + 4 + "px";
-            div.style.left = 0;
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
             let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
             if (gutterDiv === null) {
               gutterDiv = window.document.createElement("div");
@@ -700,121 +1767,145 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
               const gutter = codeCell.querySelector('.code-annotation-gutter');
               gutter.appendChild(gutterDiv);
             }
-            gutterDiv.style.top = top - 2 + "px";
-            gutterDiv.style.height = height + 4 + "px";
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
           }
-          selectedAnnoteEl = annoteEl;
-        }
-      };
-      const unselectCodeLines = () => {
-        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
-        elementsIds.forEach((elId) => {
-          const div = window.document.getElementById(elId);
-          if (div) {
-            div.remove();
-          }
-        });
-        selectedAnnoteEl = undefined;
-      };
-        // Handle positioning of the toggle
-    window.addEventListener(
-      "resize",
-      throttle(() => {
-        elRect = undefined;
-        if (selectedAnnoteEl) {
-          selectCodeLines(selectedAnnoteEl);
-        }
-      }, 10)
-    );
-    function throttle(fn, ms) {
-    let throttle = false;
-    let timer;
-      return (...args) => {
-        if(!throttle) { // first call gets through
-            fn.apply(this, args);
-            throttle = true;
-        } else { // all the others get throttled
-            if(timer) clearTimeout(timer); // cancel #2
-            timer = setTimeout(() => {
-              fn.apply(this, args);
-              timer = throttle = false;
-            }, ms);
-        }
-      };
-    }
-      // Attach click handler to the DT
-      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
-      for (const annoteDlNode of annoteDls) {
-        annoteDlNode.addEventListener('click', (event) => {
-          const clickedEl = event.target;
-          if (clickedEl !== selectedAnnoteEl) {
-            unselectCodeLines();
-            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
-            if (activeEl) {
-              activeEl.classList.remove('code-annotation-active');
-            }
-            selectCodeLines(clickedEl);
-            clickedEl.classList.add('code-annotation-active');
-          } else {
-            // Unselect the line
-            unselectCodeLines();
-            clickedEl.classList.remove('code-annotation-active');
-          }
-        });
-      }
-  const findCites = (el) => {
-    const parentEl = el.parentElement;
-    if (parentEl) {
-      const cites = parentEl.dataset.cites;
-      if (cites) {
-        return {
-          el,
-          cites: cites.split(' ')
         };
-      } else {
-        return findCites(el.parentElement)
-      }
-    } else {
-      return undefined;
-    }
-  };
-  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
-  for (var i=0; i<bibliorefs.length; i++) {
-    const ref = bibliorefs[i];
-    const citeInfo = findCites(ref);
-    if (citeInfo) {
-      tippyHover(citeInfo.el, function() {
-        var popup = window.document.createElement('div');
-        citeInfo.cites.forEach(function(cite) {
-          var citeDiv = window.document.createElement('div');
-          citeDiv.classList.add('hanging-indent');
-          citeDiv.classList.add('csl-entry');
-          var biblioDiv = window.document.getElementById('ref-' + cite);
-          if (biblioDiv) {
-            citeDiv.innerHTML = biblioDiv.innerHTML;
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
           }
-          popup.appendChild(citeDiv);
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
         });
-        return popup.innerHTML;
-      });
+      }
     }
-  }
-});
-</script>
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
     <div class="nav-footer-left">
-<p>pyensmallen documentation</p>
+<p><a href="https://pypi.org/project/pyensmallen/">pyensmallen on PyPI</a></p>
 </div>   
     <div class="nav-footer-center">
       &nbsp;
     </div>
     <div class="nav-footer-right">
-      &nbsp;
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item">
+    <a class="nav-link" href="../notebooks.html">
+<p>Notebooks</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://github.com/apoorvalal/pyensmallen/blob/master/CONTRIBUTING.md">
+<p>Build from source</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://github.com/apoorvalal/pyensmallen/issues">
+<p>Report an issue</p>
+</a>
+  </li>  
+</ul>
     </div>
   </div>
 </footer>
+<script>
+// Quarto typesets on DOMContentLoaded. Use the HTML-only KaTeX output.
+if (window.katex) {
+  const renderMath = katex.render;
+  katex.render = (tex, node, options) => renderMath(tex, node, {...options, output: "html"});
+}
+</script>
 
 
 

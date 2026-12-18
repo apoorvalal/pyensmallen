@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://apoorvalal.github.io/pyensmallen/reference/index.html</loc>
+    <lastmod>2026-12-18T18:42:58.443Z</lastmod>
+  </url>
+  <url>
+    <loc>https://apoorvalal.github.io/pyensmallen/benchmarks.html</loc>
+    <lastmod>2026-12-18T18:43:42.659Z</lastmod>
+  </url>
+  <url>
+    <loc>https://apoorvalal.github.io/pyensmallen/optimizers.html</loc>
+    <lastmod>2026-12-18T18:41:35.787Z</lastmod>
+  </url>
+  <url>
+    <loc>https://apoorvalal.github.io/pyensmallen/index.html</loc>
+    <lastmod>2026-12-18T18:43:42.659Z</lastmod>
+  </url>
+  <url>
+    <loc>https://apoorvalal.github.io/pyensmallen/estimators.html</loc>
+    <lastmod>2026-12-18T18:42:58.443Z</lastmod>
+  </url>
+  <url>
+    <loc>https://apoorvalal.github.io/pyensmallen/gmm.html</loc>
+    <lastmod>2026-12-18T18:38:19.619Z</lastmod>
+  </url>
+  <url>
+    <loc>https://apoorvalal.github.io/pyensmallen/notebooks.html</loc>
+    <lastmod>2026-12-18T18:37:10.650Z</lastmod>
+  </url>
+</urlset>
