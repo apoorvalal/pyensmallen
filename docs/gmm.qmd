@@ -2,8 +2,6 @@
 title: JAX and GMM
 aliases:
   - /reference/EnsmallenEstimator.html
-  - /notebooks/gmm.html
-  - /notebooks/autodiff_mnl.html
 ---
 
 ## Differentiate a loss
@@ -27,6 +25,8 @@ print(beta.round(3))  # [ 2. -1.]
 ```
 
 The first call compiles the loss and gradient. Pass `jit=False` to `JaxObjective` to skip compilation. Double precision applies inside the call, leaving the rest of your JAX session unchanged.
+
+In the [multinomial logit notebook](notebooks/autodiff_mnl.ipynb), L-BFGS and Optax use the same JAX likelihood for four choices.
 
 ## Estimate an IV model
 
@@ -69,3 +69,5 @@ print(iv.summary(param_names=["Intercept", "x"]))
 ```
 
 `std_errors_` gives the asymptotic standard errors. `bootstrap_scores` resamples moment contributions at the estimate. `bootstrap_full` refits the model on each draw. Both add bootstrap standard errors and their ratio to the asymptotic estimates to the summary table.
+
+[Work through the score bootstrap](notebooks/gmm.ipynb) by hand and compare it with refitting the IV model on the same 100 resamples.

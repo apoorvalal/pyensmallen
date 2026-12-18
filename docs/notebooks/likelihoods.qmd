@@ -1,0 +1,47 @@
+---
+title: Handwritten losses and estimator classes
+---
+
+I wrote the same comparison twice, first [with my own objective functions](https://github.com/apoorvalal/pyensmallen/blob/master/notebooks/likelihood_comparison.ipynb) and then [with the estimator classes](https://github.com/apoorvalal/pyensmallen/blob/master/notebooks/likelihood_comparison_estimators.ipynb). Switch tabs to compare the corresponding cells. The original class names still work.
+
+## Least squares
+
+::: {.panel-tabset}
+### Objective
+
+{{< embed ../../notebooks/likelihood_comparison.ipynb[8,9] echo=true >}}
+
+### Estimator
+
+{{< embed ../../notebooks/likelihood_comparison_estimators.ipynb[8,9] echo=true >}}
+:::
+
+Look at `2 * X.T @ residuals` in the gradient. Python scales the whole design matrix before multiplying it by the residuals. Move the parentheses to `2 * (X.T @ residuals)` and it scales one number per regressor. That's how the current `linear_obj` computes the gradient.
+
+## Logit
+
+::: {.panel-tabset}
+### Objective
+
+{{< embed ../../notebooks/likelihood_comparison.ipynb[25,26] echo=true >}}
+
+### Estimator
+
+{{< embed ../../notebooks/likelihood_comparison_estimators.ipynb[25,26] echo=true >}}
+:::
+
+For large positive predictors, a fitted probability can round to one. The handwritten likelihood then evaluates `log(0)`. The current `logistic_obj` evaluates the same loss with `np.logaddexp` to avoid taking logs of rounded probabilities.
+
+## Poisson
+
+::: {.panel-tabset}
+### Objective
+
+{{< embed ../../notebooks/likelihood_comparison.ipynb[40,41] echo=true >}}
+
+### Estimator
+
+{{< embed ../../notebooks/likelihood_comparison_estimators.ipynb[40,41] echo=true >}}
+:::
+
+All three estimator calls use `fit_intercept=False` because the simulations have no intercept. The same convention in R is [`y ~ -1 + X`](compare_r.qmd). To compare timings, use the [matched benchmark](../benchmarks.qmd).

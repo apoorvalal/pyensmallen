@@ -41,6 +41,16 @@ Store 1 averages twice as many orders as store 0. The fitted slope is about 0.69
 | Differentiate a loss or estimate an IV model | [JAX and two-step GMM](gmm.qmd) |
 | Look up a constructor or default | [API reference](reference/index.qmd) |
 
+## Worked examples
+
+Fit [multinomial logit with JAX](notebooks/autodiff_mnl.ipynb) or [bootstrap a GMM estimate](notebooks/gmm.ipynb). The [notebook collection](notebooks.qmd) also covers constrained regression, synthetic control and the same models in R.
+
+## Fit times
+
+[![](assets/benchmarks/runtime-grid.svg){fig-alt="SciPy, statsmodels, ensmallen and CrabbyMetrics fit times for linear, logistic and Poisson models with 5 and 20 regressors." width=100%}](benchmarks.qmd)
+
+[Compare the four packages](benchmarks.qmd) on 600 simulated datasets, from 1,000 to 10 million observations.
+
 ## Installation
 
 The [1.0.1 wheels](https://pypi.org/project/pyensmallen/1.0.1/#files) cover Python 3.10–3.14 on Linux x86-64 and Apple silicon. For other platforms, see [building from source](https://github.com/apoorvalal/pyensmallen/blob/master/CONTRIBUTING.md).

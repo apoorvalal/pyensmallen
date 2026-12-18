@@ -1,0 +1,33 @@
+---
+title: Balancing weights for panel data
+---
+
+How much can you tell from a good pre-treatment fit? The [original synthetic control notebook](https://github.com/apoorvalal/pyensmallen/blob/master/notebooks/synth.ipynb) simulates a low-rank panel with 100 units and 50 periods. The treatment effect is zero. Hold out the last ten periods and try to predict the treated series from the controls.
+
+## Simulate a panel
+
+{{< embed ../../notebooks/synth.ipynb[2,4,5] echo=true >}}
+
+## Choose the weights
+
+Classic synthetic control puts nonnegative weights on the donor units and requires them to sum to one. A simplex constraint gives us both restrictions. Here the objective is the sum of squared pre-treatment gaps.
+
+{{< embed ../../notebooks/synth.ipynb[7,10] echo=true >}}
+
+What happens if we relax those restrictions? Compare the simplex solution with least squares, uniform weights and the notebook's two Frank-Wolfe fits.
+
+{{< embed ../../notebooks/synth.ipynb[15] >}}
+
+## Look at the donor weights
+
+Several predictions track the treated series closely before the cutoff. Their weights look quite different.
+
+{{< embed ../../notebooks/synth.ipynb[17] >}}
+
+## Repeat on 1,000 panels
+
+The simulation now treats five units in each panel and averages the gap over the ten held-out periods. The histograms show the distribution of that gap when the true effect is zero.
+
+{{< embed ../../notebooks/synth.ipynb[21] >}}
+
+The original plot labels the standard deviation of each set of gaps as RMSE. For nonzero mean gaps, RMSE also includes squared bias. The uniform-weight series uses the raw post-period difference in means.

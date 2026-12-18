@@ -21,8 +21,8 @@ main .solver { border-bottom: 1px solid var(--bs-border-color); margin: 0; }
   main pre.sourceCode code span { overflow-wrap: anywhere; }
   main table { font-size: .84em; }
   main .table > :not(caption) > * > * { padding: .4rem .23rem; }
-  .timings main table { font-size: clamp(.72rem, 3.4vw, .88rem); }
-  .timings main td { white-space: nowrap; }
+  .timings main table { font-size: .83rem; }
+  .timings main td { overflow-wrap: anywhere; }
   .lookup main table, .lookup main tbody { display: block; }
   .lookup main colgroup { display: none; }
   .lookup main thead { position: absolute; clip-path: inset(100%); }
@@ -35,3 +35,11 @@ main .solver { border-bottom: 1px solid var(--bs-border-color); margin: 0; }
 @media (max-width: 380px) {
   main table { display: block; overflow-x: auto; font-size: .76rem; }
 }
+
+.worked-example .cell-output { overflow-x: auto; }
+.worked-example .cell-output table { width: auto; font-variant-numeric: tabular-nums; }
+.worked-example .cell-output pre { font-size: .86rem; }
+.worked-example .cell-output img { background: white; }
+.worked-example .math.display { display: block; overflow-x: auto; }
+.worked-example .katex-display { margin: .75rem 0; }
+.timings main a img[src$="runtime-grid.svg"] { cursor: zoom-in; }

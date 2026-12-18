@@ -15,7 +15,9 @@ Use `.[test]` to skip JAX and GMM. For the comparison notebooks, add `.[full,gmm
 
 Install [Quarto](https://quarto.org/) and run `scripts/render_docs.sh`. The script reads optimizer signatures from the installed extension and renders the site to `docs/_site/`. It uses `.venv/bin/python` by default. To document a release, point `DOCS_PYTHON` at an environment containing the published wheel.
 
-Preview the result with `python -m http.server --directory docs/_site`. The original notebooks live in [notebooks/](notebooks/).
+Preview the result with `python -m http.server --directory docs/_site`. The five runnable examples in [docs/notebooks/](docs/notebooks/) render from saved outputs. Run all cells in a fresh kernel with the published wheel before updating those outputs. The other three pages embed selected cells from the [original notebooks](notebooks/), including the two versions of the likelihood comparison. Check the selection if you reorder the cells.
+
+The [benchmark figure and tables](docs/assets/benchmarks/) come from the December 17, 2026 runs. Each plotted point is the median of the rows marked `kept` in `trials.csv` for one model, regressor count, sample size and library. `paired_cells.csv` reports the median of per-draw ratios on common retained seeds.
 
 ## Publishing
 
