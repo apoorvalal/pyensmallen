@@ -47,9 +47,9 @@ Fit [multinomial logit with JAX](notebooks/autodiff_mnl.ipynb) or [bootstrap a G
 
 ## Fit times
 
-[![](assets/benchmarks/runtime-grid.svg){fig-alt="SciPy, statsmodels, ensmallen and CrabbyMetrics fit times for linear, logistic and Poisson models with 5 and 20 regressors." width=100%}](benchmarks.qmd)
+[![](assets/benchmarks/runtime-grid.svg){fig-alt="SciPy, statsmodels, ensmallen and CrabbyMetrics fit times for linear, logistic and Poisson models with 5 and 20 regressors. Ensmallen has the lowest median in every setting." width=100%}](benchmarks.qmd)
 
-[Compare the four packages](benchmarks.qmd) on 600 simulated datasets, from 1,000 to 10 million observations.
+Compare [median fit times](benchmarks.qmd) and [pass rates](benchmarks.qmd#fit-rates) across 600 simulated datasets. Bold marks the fastest time in each column. Red flags fewer than 20 usable fits.
 
 ## Installation
 
