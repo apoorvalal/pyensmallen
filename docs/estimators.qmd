@@ -1,82 +1,45 @@
 # Estimators
 
-`pyensmallen` now exposes estimator classes for common supervised learning and econometrics workflows:
+Each estimator accepts a two-dimensional design matrix and a response vector. By default, `fit` adds an intercept and returns the fitted model. Set `fit_intercept=False` if the design already includes a constant.
 
-- `LinearRegression`
-- `LogisticRegression`
-- `PoissonRegression`
-
-## Basic usage
-
-```python
-import pyensmallen as pye
-
-model = pye.LogisticRegression(fit_intercept=True)
-model.fit(X, y)
-
-coef = model.coef_
-intercept = model.intercept_
-probs = model.predict_proba(X)
-```
-
-## Fitted attributes
-
-After calling `fit`, each estimator exposes:
-
-- `params_`
-- `coef_`
-- `intercept_`
-- `objective_value_`
-
-For unregularized fits, the inference layer also exposes:
-
-- `covariance_`
-- `std_errors_`
-- `coef_std_errors_`
-- `intercept_std_error_`
-- `robust_covariance_`
-- `robust_std_errors_`
-- `robust_coef_std_errors_`
-- `robust_intercept_std_error_`
-
-## Inference helpers
-
-Confidence intervals:
+| Class | Short name | Response and link | Score |
+|---|---|---|---|
+| `LinearRegression` | `OLS` | Real, identity | R² |
+| `LogisticRegression` | `Logit` | Binary 0/1, logit | Accuracy |
+| `ProbitRegression` | `Probit` | Binary 0/1, probit | Accuracy |
+| `PoissonRegression` | `Poisson` | Nonnegative, log | Negative mean deviance |
+| `NegativeBinomialRegression` | `NegativeBinomial` | Nonnegative, log | Negative mean deviance |
+| `GammaRegression` | | Strictly positive, log | Negative mean deviance |
+| `MultinomialLogisticRegression` | `MultinomialLogit` | Two or more labels, reference-category logit | Accuracy |
 
 ```python
-model.confidence_intervals()
-model.confidence_intervals(covariance_type="robust")
+import numpy as np
+import pyensmallen as pe
+
+rng = np.random.default_rng(42)
+X = rng.normal(size=(1000, 3))
+y = (0.2 + X @ [0.5, -0.2, 0.1] + rng.normal(size=len(X)) > 0).astype(int)
+model = pe.Probit().fit(X, y)
+print(model.summary(covariance_type="robust"))
+print(model.predict_proba(X[:5]))
 ```
 
-Compact summary output:
+## Outputs
 
-```python
-summary = model.summary()
-robust_summary = model.summary(covariance_type="robust")
-```
+`predict` returns the fitted mean for regressions or the predicted label for classifiers. Classifier probabilities follow `classes_`. `decision_function` returns the linear predictor.
 
-`summary()` returns a numeric array with columns:
+`params_` includes the intercept first when fitted. `coef_` and `intercept_` give the two components separately. Multinomial logit uses the first sorted label as the reference, with zero logit. Each row of `coef_` belongs to one remaining label. `params_` and `summary()` stack those blocks in class order.
 
-```text
-[coef, se, ci_lb, ci_ub]
-```
+Negative binomial uses NB2 variance $\mu + d\mu^2$ with fixed `dispersion=d`, default 1. Gamma uses Pearson dispersion for standard errors. Binary fits require both outcomes, and count fits require at least one positive response.
 
-## Regularization
+## Optimization and inference
 
-All three estimators currently accept:
+The default solver is L-BFGS. To supply a smooth optimizer with its own stopping controls, use e.g. `pe.OLS(optimizer=pe.GradientDescent(stepSize=0.1))`. Estimators use the full design in each evaluation. For mini-batches, see [optimizers](optimizers.qmd).
 
-- `alpha`
-- `l1_ratio`
+`objective_value_` is the final mean loss up to constants. `n_evaluations_` counts calls made by the solver. A separate check computes `gradient_norm_` at the returned coefficients. `converged_` tests that norm against `tolerance`, or the dual gap for Frank-Wolfe. The native solver can stop earlier under its own criteria.
 
-The intended use right now is ridge-like penalization. The L1 path is implemented with a smooth approximation to stay compatible with the current L-BFGS backend.
+Set `inference=False` to skip both covariance calculations. For unregularized fits with full-rank information, `summary()` returns a NumPy array with coefficient, standard error, lower bound and upper bound in each row. `confidence_intervals(alpha=0.05)` returns the two bounds alone. Both accept `covariance_type="robust"` for HC0 sandwich inference, using expected information as the bread. The default uses model-based standard errors and normal critical values.
 
-Inference is only exposed for unregularized fits (`alpha == 0`).
+Access the matrices via `covariance_` and `robust_covariance_`. Standard errors are available through `std_errors_`, `coef_std_errors_`, `intercept_std_error_` and their `robust_` counterparts.
 
-## Covariance types
-
-Supported inference modes:
-
-- `covariance_type="nonrobust"`: model-based covariance
-- `covariance_type="robust"`: sandwich covariance
-
-For OLS, the robust path uses the score-based sandwich form. For logit and Poisson, the robust path uses QMLE-style sandwich inference.
+With `alpha > 0`, Frank-Wolfe constrains the entire parameter vector, including intercepts, to a ball of radius `1 / alpha`. Choose `l1_ratio=0` for L2 or `l1_ratio=1` for L1. Mixed ratios are unsupported. These fits skip inference.

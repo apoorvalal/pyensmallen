@@ -1,49 +1,64 @@
-"""
-PyEnsmallen: Python bindings for the Ensmallen optimization library
+"""NumPy estimators and native ensmallen optimizers. JAX is opt-in."""
 
-This package provides Python bindings for the Ensmallen C++ optimization library,
-offering various optimization algorithms including:
-- L-BFGS
-- Frank-Wolfe
-- Adam and variants (AdaMax, AMSGrad, OptimisticAdam, Nadam)
-
-It also includes common loss functions for machine learning:
-- Linear regression (least squares)
-- Logistic regression
-- Poisson regression
-"""
-
-import os
-
+from . import _pyensmallen as _native
 from . import losses
-from ._pyensmallen import *
-from .estimators import LinearRegression, LogisticRegression, PoissonRegression
+from .estimators import (
+    OLS,
+    GammaRegression,
+    LinearRegression,
+    LogisticRegression,
+    Logit,
+    MultinomialLogisticRegression,
+    MultinomialLogit,
+    NegativeBinomial,
+    NegativeBinomialRegression,
+    Poisson,
+    PoissonRegression,
+    Probit,
+    ProbitRegression,
+)
 from .losses import linear_obj, logistic_obj, poisson_obj
 
-# Core optimizers and loss functions (always available)
+# The set of compiled algorithms depends on the installed ensmallen headers.
+_optimizers = {
+    name: getattr(_native, name) for name in dir(_native) if not name.startswith("_")
+}
+globals().update(_optimizers)
+LBFGS = _native.L_BFGS
+__ensmallen_version__ = _native._version
+__openmp__ = _native._openmp
+
 __all__ = [
-    "L_BFGS",
-    "FrankWolfe",
-    "SimplexFrankWolfe",
-    "Adam",
-    "AdaMax",
-    "AMSGrad",
-    "OptimisticAdam",
-    "Nadam",
-    "linear_obj",
-    "logistic_obj",
-    "poisson_obj",
+    "LBFGS",
+    "OLS",
+    "GammaRegression",
     "LinearRegression",
     "LogisticRegression",
+    "Logit",
+    "MultinomialLogisticRegression",
+    "MultinomialLogit",
+    "NegativeBinomial",
+    "NegativeBinomialRegression",
+    "Poisson",
     "PoissonRegression",
+    "Probit",
+    "ProbitRegression",
+    "linear_obj",
+    "logistic_obj",
     "losses",
+    "poisson_obj",
 ]
+__all__.extend(_optimizers)
 
-# Conditionally import GMM functionality (requires JAX)
-try:
-    from .gmm import EnsmallenEstimator
 
-    __all__.append("EnsmallenEstimator")
-except ImportError:
-    # JAX not available - install with: pip install pyensmallen[gmm]
-    pass
+def __getattr__(name):
+    # Keep ordinary imports, including import *, independent of optional stacks.
+    if name == "JaxObjective":
+        from .autodiff import JaxObjective
+
+        return JaxObjective
+    if name in ("GMM", "EnsmallenEstimator"):
+        from .gmm import EnsmallenEstimator
+
+        return EnsmallenEstimator
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

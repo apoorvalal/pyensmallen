@@ -1,67 +1,52 @@
 # `pyensmallen`: python bindings for the [`ensmallen`](https://ensmallen.org/) library for numerical optimization
 
 
-Lightweight python bindings for `ensmallen` library. Currently supports
-+ L-BFGS, with intended use for optimisation of smooth objectives for m-estimation
-+ ADAM (and variants with different step-size routines) - makes use of ensmallen's templatization.
-+ Frank-Wolfe, with intended use for constrained optimization of smooth losses
-  - constraints are either lp-ball (lasso, ridge, elastic-net) or simplex
-+ (Generalized) Method of Moments estimation with ensmallen optimizers.
-  - this uses ensmallen for optimization [and relies on `jax` for automatic differentiation to get gradients and jacobians]. This is the main use case for `pyensmallen` and is the reason for the bindings.
-+ Estimator classes for linear, logistic, and Poisson regression with classical and robust inference for unregularized fits
+I wrote these [ensmallen](https://ensmallen.org/docs.html) bindings to fit econometric models in Python. You can use a regression class directly or give the C++ optimizers your own objective.
 
-See [ensmallen docs](https://ensmallen.org/docs.html) for details. The `notebooks/` directory walks through several statistical examples.
+```python
+import numpy as np
+import pyensmallen as pe
+
+rng = np.random.default_rng(42)
+X = rng.normal(size=(1000, 3))
+y = rng.poisson(np.exp(0.1 + X @ [0.2, -0.15, 0.1]))
+
+model = pe.Poisson().fit(X, y)
+print(model.summary(covariance_type="robust"))
+print(model.predict(X[:5]))
+```
+
+Use the same interface for `OLS`, `Logit`, `Probit`, `MultinomialLogit`, `NegativeBinomial(dispersion=0.5)` and `GammaRegression`. The original long names still work. The [estimator guide](docs/estimators.qmd) covers inference, convergence checks and exact norm constraints. Set `inference=False` if you only need coefficients or predictions.
+
+For a custom objective, start with [L-BFGS or one of the other optimizers](docs/optimizers.qmd). The stochastic optimizers accept `optimize_batches` for row-wise losses. GMM and automatic differentiation are optional.
 
 ## speed
 `pyensmallen` is very fast. A comprehensive set of benchmarks is available in the `benchmarks` directory. The benchmarks are run on an intel 12th gen framework laptop. Benchmarks vary data size (sample size and number of covariates) and parametric family (linear, logistic, poisson) and compare `pyensmallen` with `scipy` and `statsmodels` (I initially also tried to keep `cvxpy` in the comparison set but it was far too slow to be in the running). At large data sizes, pyensmallen is roughly an order of magnitude faster than scipy, which in turn is an order of magnitude faster than statsmodels. So, a single statsmodels run takes around as long as a pyensmallen run that naively uses the nonparametric bootstrap for inference. This makes the bootstrap a viable option for inference in large data settings.
 
 ![](paper/benchmark_time.png)
 
-## Installation:
+## Installation
 
-Make sure your system has `blas` installed. On macos, this can be done via brew. Linux systems should have it installed by default. If you are using conda, you can install `blas` via conda-forge.
+NumPy is the only Python runtime dependency of the base package. Source builds require a C++17 compiler, BLAS/LAPACK, Armadillo and ensmallen. Use ensmallen 3.11 for the complete set of bindings. Version 2.22.1 lacks delta-bar-delta and proximal methods.
 
-Then,
+| Use | Released package | From a checkout |
+|---|---|---|
+| Estimators and optimizers | `pip install pyensmallen` | `pip install .` |
+| JAX objectives | `pip install 'pyensmallen[jax]'` | `pip install '.[jax]'` |
+| JAX and GMM with pandas summaries | `pip install 'pyensmallen[gmm]'` | `pip install '.[gmm]'` |
 
-__from pypi__
+The base package does not import JAX, SciPy or pandas. `from pyensmallen import JaxObjective` and `from pyensmallen import GMM` load their respective extras on demand. The existing `EnsmallenEstimator` name is still available. GMM now holds each weighting matrix fixed during optimization and updates it once between the two stages.
 
-```
-uv pip install pyensmallen
-```
-
-__from source__
-1. Install `armadillo` and `ensmallen` for your system (build from source, or via conda-forge; I went with the latter)
-2. git clone this repository
-3. If you are using `uv`:
-   - `uv pip install --python .venv/bin/python meson meson-python ninja pybind11`
-   - `uv pip install --python .venv/bin/python --no-build-isolation -e .`
-4. If you are using vanilla `pip` in an activated environment:
-   - `python -m pip install meson meson-python ninja pybind11`
-   - `python -m pip install --no-build-isolation -e .`
-5. Profit? Or at least minimize loss?
-
-__full development environment__
-
-To install everything required to run tests and notebooks:
+For editable development, install the native libraries first, then run
 
 ```bash
-uv pip install --python .venv/bin/python meson meson-python ninja pybind11
-uv pip install --python .venv/bin/python --no-build-isolation -e ".[full]"
+uv venv
+uv pip install meson meson-python ninja pybind11 setuptools-scm
+uv pip install --no-build-isolation -e '.[test]'
+.venv/bin/python -m pytest -q
 ```
 
-Vanilla `pip` equivalent:
-
-```bash
-python -m pip install meson meson-python ninja pybind11
-python -m pip install --no-build-isolation -e ".[full]"
-```
-
-The `full` extra includes the Python dependencies used by:
-
-- the test suite
-- GMM and autodiff examples
-- benchmark notebooks
-- plotting and notebook tooling
+Use `'.[test,gmm]'` to include the JAX and GMM tests. The `full` extra includes the test, plotting and notebook tools. The autodiff notebooks also need `gmm` and Optax.
 
 __documentation__
 
@@ -90,8 +75,8 @@ The script does the following:
 If you need the full docs toolchain first:
 
 ```bash
-uv pip install --python .venv/bin/python meson meson-python ninja pybind11
-uv pip install --python .venv/bin/python --no-build-isolation -e ".[full]"
+uv pip install --python .venv/bin/python meson meson-python ninja pybind11 setuptools-scm
+uv pip install --python .venv/bin/python --no-build-isolation -e ".[full,gmm]" optax
 ```
 
 The rendered site lands in `docs/_site/`. The generated API source pages land in `docs/reference/`.

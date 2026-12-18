@@ -1,12 +1,9 @@
 [build-system]
 requires = [
-    "setuptools >=42",
-    "wheel",
     "ninja",
-    "pybind11>=2.4",
+    "pybind11>=2.12",
     "meson-python",
-    "numpy",
-    "setuptools-scm",
+    "setuptools-scm>=8",
 ]
 build-backend = "mesonpy"
 
@@ -24,27 +21,24 @@ authors = [
     { name = 'Apoorva Lal', email = 'lal.apoorva@gmail.com' },
     { name = 'Matthew Wardrop', email = 'mpwardrop@gmail.com' },
 ]
-dependencies = [
-    "numpy",
-    "scipy",
-]
+dependencies = ["numpy>=1.23"]
 
 [project.optional-dependencies]
-gmm = ["jax", "jaxlib"]
+jax = ["jax>=0.4.25"]
+gmm = ["jax>=0.4.25", "pandas"]
+test = ["pytest", "scipy", "statsmodels"]
 full = [
     "cvxpy",
     "griffe<1",
     "ipywidgets",
-    "jax",
-    "jaxlib",
     "joblib",
     "jupyter",
     "matplotlib",
-    "optax",
     "pandas",
     "pytest",
     "quartodoc",
     "scikit-learn>=1.7.2",
+    "scipy",
     "seaborn",
     "statsmodels",
     "toolz",
@@ -54,5 +48,4 @@ full = [
 [tool.setuptools_scm]
 write_to = "pyensmallen/_version.py"
 write_to_template = '__version__ = "{version}"'
-# Also write a simple VERSION file for meson
 fallback_version = "0.0.0"

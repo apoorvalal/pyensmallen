@@ -78,19 +78,11 @@ public:
 
   void setMaxStep(double maxStep) { optimizer.MaxStep() = maxStep; }
 
-  py::array_t<double> Optimize(DifferentiableFunction f,
-                               py::array_t<double> initial_point)
+  py::array_t<double> Optimize(DifferentiableFunction f, const Array& initial)
   {
-    py::buffer_info buf_info = initial_point.request();
-    arma::vec arma_initial_point(static_cast<double *>(buf_info.ptr),
-                                 buf_info.shape[0], false, true);
-
-    DifferentiableFunctionWrapper fw(f);
-    arma::vec result = arma_initial_point;
-
-    optimizer.Optimize(fw, result);
-
-    return py::array_t<double>(result.n_elem, result.memptr());
+    if (!optimizer.NumBasis())
+      throw py::value_error("numBasis must be positive");
+    return minimize(optimizer, std::move(f), initial);
   }
 
 private:

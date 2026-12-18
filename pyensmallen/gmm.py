@@ -1,18 +1,31 @@
-import warnings
-from typing import Callable, Optional, Union
+"""Optional JAX estimation and pandas summaries for moment models."""
 
 import functools
+from collections.abc import Callable
+from statistics import NormalDist
 
 import numpy as np
-import pandas as pd
-import scipy
+
+try:
+    import jax
+    import jax.numpy as jnp
+    import pandas as pd
+except ModuleNotFoundError as exc:
+    if exc.name not in ("jax", "pandas"):
+        raise
+    raise ImportError("For GMM run pip install 'pyensmallen[gmm]'") from exc
 
 from . import _pyensmallen as pe
+from .autodiff import enable_x64
 
-import jax
-import jax.numpy as jnp
 
-jax.config.update("jax_enable_x64", True)
+def _double_precision(fn):
+    @functools.wraps(fn)
+    def wrapped(*args, **kwargs):
+        with enable_x64():
+            return fn(*args, **kwargs)
+
+    return wrapped
 
 
 class EnsmallenEstimator:
@@ -28,7 +41,7 @@ class EnsmallenEstimator:
     def __init__(
         self,
         moment_cond: Callable,
-        weighting_matrix: Union[str, np.ndarray] = "optimal",
+        weighting_matrix: str | np.ndarray = "optimal",
     ):
         """
         Initialize a GMM estimator.
@@ -39,13 +52,20 @@ class EnsmallenEstimator:
             Moment function returning the per-observation moment vector
             ``g_i(z_i, y_i, x_i, beta)``. The function must be compatible with
             JAX arrays.
-        weighting_matrix : {"optimal"} or ndarray, default="optimal"
+        weighting_matrix : {"optimal", "identity"} or ndarray, default="optimal"
             Weighting matrix used in the GMM criterion. When set to
             ``"optimal"``, the estimator performs a two-step update using the
             sample covariance of the moment conditions.
         """
 
         self.moment_cond = moment_cond
+        if isinstance(weighting_matrix, str) and weighting_matrix not in (
+            "optimal",
+            "identity",
+        ):
+            raise ValueError(
+                "weighting_matrix must be 'optimal', 'identity' or an array"
+            )
         self.weighting_matrix = weighting_matrix
 
         # Initialize attributes that will be set during fit
@@ -68,6 +88,7 @@ class EnsmallenEstimator:
         self.x_jax_ = None
         self.W_jax_ = None
 
+    @_double_precision
     def gmm_objective(self, beta: np.ndarray, gradient: np.ndarray) -> float:
         """
         Compute GMM objective function value and gradient for PyEnsmallen.
@@ -84,50 +105,17 @@ class EnsmallenEstimator:
         float
             Value of the GMM objective at ``beta``.
         """
-        # Convert numpy arrays to JAX arrays if not done already
-        if self.z_jax_ is None:
-            self.z_jax_ = jnp.array(self.z_, dtype=jnp.float64)
-            self.y_jax_ = jnp.array(self.y_, dtype=jnp.float64)
-            self.x_jax_ = jnp.array(self.x_, dtype=jnp.float64)
-
-        # Convert beta to JAX array
-        beta_jax = jnp.array(beta, dtype=jnp.float64)
-
-        # Compute moment conditions for weighting matrix update
-        moments = self._jit_moment_cond(beta_jax, self.z_jax_, self.y_jax_, self.x_jax_)
-        moments_np = np.array(moments)
-
-        # Update weighting matrix if using optimal weighting
-        if self.weighting_matrix == "optimal":
-            self.W_ = self.optimal_weighting_matrix(moments_np)
-            self.W_jax_ = jnp.array(self.W_, dtype=jnp.float64)
-        elif isinstance(self.weighting_matrix, str):
-            if self.W_jax_ is None:
-                self.W_ = np.eye(moments_np.shape[1])
-                self.W_jax_ = jnp.array(self.W_, dtype=jnp.float64)
-        elif self.W_jax_ is None:
-            self.W_ = np.asarray(self.weighting_matrix)
-            self.W_jax_ = jnp.array(self.W_, dtype=jnp.float64)
-
-        # Compute objective value using JIT-compiled function
-        obj_value = float(
-            self._jit_objective(
-                beta_jax, self.z_jax_, self.y_jax_, self.x_jax_, self.W_jax_
-            )
+        if self.W_jax_ is None:
+            raise ValueError("Call fit first")
+        value, grad = self._value_and_grad(
+            jnp.asarray(beta, dtype=jnp.float64),
+            self.z_jax_,
+            self.y_jax_,
+            self.x_jax_,
+            self.W_jax_,
         )
-
-        # Compute gradient using JAX autodiff
-        grad_fn = jax.grad(
-            lambda b: self._jit_objective(
-                b, self.z_jax_, self.y_jax_, self.x_jax_, self.W_jax_
-            )
-        )
-        grad_value = grad_fn(beta_jax)
-
-        # Assign gradient (PyEnsmallen requires modifying gradient in-place)
-        gradient[:] = np.array(grad_value)
-
-        return obj_value
+        gradient[:] = np.asarray(grad)
+        return float(value)
 
     def optimal_weighting_matrix(
         self,
@@ -155,13 +143,14 @@ class EnsmallenEstimator:
         epsilon = epsi * np.eye(S.shape[0])
         return np.linalg.inv(S + epsilon)
 
+    @_double_precision
     def fit(
         self,
         z: np.ndarray,
         y: np.ndarray,
         x: np.ndarray,
         verbose: bool = False,
-    ) -> None:
+    ) -> "EnsmallenEstimator":
         """
         Fit the GMM model using PyEnsmallen optimizer with JAX gradients.
 
@@ -179,50 +168,66 @@ class EnsmallenEstimator:
 
         Returns
         -------
-        None
-            Stores fitted parameters and inference results on the estimator.
+        self
+            Fitted estimator.
         """
-        # Store data
+        z, y, x = (np.asarray(a, dtype=float) for a in (z, y, x))
+        if (
+            x.ndim != 2
+            or z.ndim != 2
+            or min(*x.shape, *z.shape) == 0
+            or len(z) != len(x)
+            or y.shape != (len(x),)
+        ):
+            raise ValueError(
+                "Expected two design matrices and a vector with matching rows"
+            )
+        if not all(np.isfinite(a).all() for a in (z, y, x)):
+            raise ValueError("GMM data must be finite")
         self.z_, self.y_, self.x_ = z, y, x
         self.n_, self.k_ = x.shape
+        self.z_jax_, self.y_jax_, self.x_jax_ = map(jnp.asarray, (z, y, x))
+        self.bootstrap_thetas_ = self.bootstrap_std_errors_ = None
+        self.Gamma_ = self.vtheta_ = self.std_errors_ = None
+        self.theta_ = self.W_ = self.W_jax_ = None
+        start = np.linalg.lstsq(x, y, rcond=None)[0]
+        args = self.z_jax_, self.y_jax_, self.x_jax_
+        moments = self._jit_moment_cond(start, *args)
+        if moments.ndim != 2 or moments.shape[0] != self.n_ or moments.shape[1] == 0:
+            raise ValueError("moment_cond must return one row per observation")
+        q = moments.shape[1]
+        rule = self.weighting_matrix
+        self.W_ = np.eye(q) if isinstance(rule, str) else np.asarray(rule, dtype=float)
+        if self.W_.shape != (q, q) or not np.isfinite(self.W_).all():
+            raise ValueError(
+                "Expected a finite square weight matrix with one row per moment"
+            )
+        self.W_jax_ = jnp.asarray(self.W_)
 
-        # Initialize JAX arrays (done on first call to gmm_objective)
-        self.z_jax_ = None
-        self.y_jax_ = None
-        self.x_jax_ = None
-        self.W_jax_ = None
-
-        # Initialize weighting matrix
-        self.W_ = None
-
-        # Initialize optimizer with specified parameters
-        optimizer = pe.L_BFGS()
-
-        # Run optimization
-        try:
-            # Try OLS for initialization if possible
-            initial_point = np.linalg.lstsq(x, y, rcond=None)[0]
-        except:  # noqa: E722
-            # Fall back to zeros if OLS fails
-            initial_point = np.zeros(self.k_)
-
-        self.theta_ = optimizer.optimize(self.gmm_objective, initial_point)
+        # Hold W fixed inside each solve, including during line searches.
+        self.theta_ = pe.L_BFGS().optimize(self.gmm_objective, start)
+        if isinstance(rule, str) and rule == "optimal":
+            moments = self._jit_moment_cond(self.theta_, *args)
+            self.W_ = self.optimal_weighting_matrix(np.asarray(moments))
+            self.W_jax_ = jnp.asarray(self.W_)
+            self.theta_ = pe.L_BFGS().optimize(self.gmm_objective, self.theta_)
 
         # Compute standard errors
         try:
             self.compute_asymptotic_variance()
-        except Exception as e:
+        except np.linalg.LinAlgError as e:
             if verbose:
                 print(f"Error computing standard errors: {e}")
             self.std_errors_ = None
+        return self
 
     @staticmethod
     def iv_moment(
-        z: Union[np.ndarray, jnp.ndarray],
-        y: Union[np.ndarray, jnp.ndarray],
-        x: Union[np.ndarray, jnp.ndarray],
-        beta: Union[np.ndarray, jnp.ndarray],
-    ) -> Union[np.ndarray, jnp.ndarray]:
+        z: np.ndarray | jnp.ndarray,
+        y: np.ndarray | jnp.ndarray,
+        x: np.ndarray | jnp.ndarray,
+        beta: np.ndarray | jnp.ndarray,
+    ) -> np.ndarray | jnp.ndarray:
         """
         Standard IV moment function: z_i * (y_i - x_i'β).
 
@@ -256,7 +261,7 @@ class EnsmallenEstimator:
     def summary(
         self,
         prec: int = 4,
-        param_names: Optional[list] = None,
+        param_names: list | None = None,
     ) -> pd.DataFrame:
         """
         Generate summary statistics for the fitted model.
@@ -280,11 +285,11 @@ class EnsmallenEstimator:
 
         # Calculate t-statistics and p-values
         t_stats = self.theta_ / self.std_errors_
-        p_values = 2 * (1 - scipy.stats.norm.cdf(np.abs(t_stats)))
+        p_values = 2 * pe._normal_cdf(-np.abs(t_stats))
 
         # 95% confidence intervals
-        ci_lower = self.theta_ - scipy.stats.norm.ppf(0.975) * self.std_errors_
-        ci_upper = self.theta_ + scipy.stats.norm.ppf(0.975) * self.std_errors_
+        ci_lower = self.theta_ - NormalDist().inv_cdf(0.975) * self.std_errors_
+        ci_upper = self.theta_ + NormalDist().inv_cdf(0.975) * self.std_errors_
 
         # Create parameter names
         if param_names is None:
@@ -304,7 +309,7 @@ class EnsmallenEstimator:
         )
 
         # Add bootstrap standard errors if available
-        if hasattr(self, "bootstrap_std_errors_"):
+        if self.bootstrap_std_errors_ is not None:
             result["boot_se"] = np.round(self.bootstrap_std_errors_, prec)
             result["ratio"] = np.round(
                 self.bootstrap_std_errors_ / self.std_errors_, prec
@@ -312,6 +317,7 @@ class EnsmallenEstimator:
 
         return result
 
+    @_double_precision
     def compute_asymptotic_variance(self) -> None:
         """
         Compute the asymptotic covariance matrix and standard errors.
@@ -345,6 +351,7 @@ class EnsmallenEstimator:
         # Standard errors: sqrt(diag(vtheta) / n)
         self.std_errors_ = np.sqrt(np.diag(self.vtheta_) / self.n_)
 
+    @_double_precision
     def jacobian_moment_cond(self) -> np.ndarray:
         """
         Compute Jacobian of moment conditions using JAX.
@@ -364,10 +371,11 @@ class EnsmallenEstimator:
         return np.array(jac)
 
     ######################################################################
+    @_double_precision
     def bootstrap_scores(
         self,
         n_bootstrap: int = 1000,
-        seed: Optional[int] = None,
+        seed: int | None = None,
         verbose: bool = False,
     ) -> np.ndarray:
         """
@@ -391,12 +399,10 @@ class EnsmallenEstimator:
         ndarray of shape (n_params,)
             Bootstrap standard errors for the fitted parameter vector.
         """
-        if not hasattr(self, "theta_"):
+        if self.theta_ is None:
             raise ValueError("Model must be fitted first")
 
-        # Set random seed if provided
-        if seed is not None:
-            np.random.seed(seed)
+        rng = np.random.default_rng(seed)
 
         # Ensure JAX arrays are initialized
         if self.z_jax_ is None:
@@ -435,7 +441,7 @@ class EnsmallenEstimator:
                 print(f"Bootstrap iteration {b + 1}/{n_bootstrap}")
 
             # Generate bootstrap sample indices
-            indices = np.random.choice(n, size=n, replace=True)
+            indices = rng.choice(n, size=n, replace=True)
 
             # Bootstrap the scores
             Z_boot = Z[indices]
@@ -460,7 +466,7 @@ class EnsmallenEstimator:
     def bootstrap_full(
         self,
         n_bootstrap: int = 1000,
-        seed: Optional[int] = None,
+        seed: int | None = None,
         batch_size: int = 50,
         verbose: bool = False,
     ) -> np.ndarray:
@@ -483,16 +489,14 @@ class EnsmallenEstimator:
         ndarray of shape (n_params,)
             Bootstrap standard errors for the fitted parameter vector.
         """
-        if not hasattr(self, "theta_"):
+        if self.theta_ is None:
             raise ValueError("Model must be fitted first")
 
-        # Set random seed if provided
-        if seed is not None:
-            np.random.seed(seed)
+        rng = np.random.default_rng(seed)
 
         # Create bootstrap indices
         n = self.n_
-        bootstrap_indices = np.random.choice(n, size=(n_bootstrap, n), replace=True)
+        bootstrap_indices = rng.choice(n, size=(n_bootstrap, n), replace=True)
         bootstrap_thetas = []
 
         # Process bootstraps in batches to improve memory efficiency
@@ -503,7 +507,7 @@ class EnsmallenEstimator:
             batch_results = []
             for i, indices in enumerate(batch_indices):
                 iter_num = batch_start + i
-                theta_boot = self._run_single_bootstrap(indices, iter_num, seed)
+                theta_boot = self._run_single_bootstrap(indices)
                 batch_results.append(theta_boot)
 
                 if verbose and (iter_num + 1) % 10 == 0:
@@ -530,28 +534,7 @@ class EnsmallenEstimator:
 
         return bootstrap_se
 
-    def _run_single_bootstrap(self, indices, iteration=0, seed=None):
-        """
-        Run a single bootstrap iteration.
-
-        Parameters
-        ----------
-        indices : ndarray
-            Observation indices defining the bootstrap resample.
-        iteration : int, default=0
-            Bootstrap iteration number used to offset the base seed.
-        seed : int or None, default=None
-            Base random seed.
-
-        Returns
-        -------
-        ndarray of shape (n_params,)
-            Parameter estimate for the bootstrap sample.
-        """
-        # Set seed for this iteration if provided
-        if seed is not None:
-            np.random.seed(seed + iteration)
-
+    def _run_single_bootstrap(self, indices):
         # Sample data using the indices
         z_boot = self.z_[indices]
         y_boot = self.y_[indices]
@@ -580,29 +563,6 @@ class EnsmallenEstimator:
         """
         return self.moment_cond(z, y, x, beta)
 
-    def _gmm_objective_jax(self, beta, z, y, x, W):
-        """
-        JAX implementation of GMM objective function.
-
-        Args:
-            beta: Parameter vector (JAX array)
-            z: Instrument matrix (JAX array)
-            y: Outcome vector (JAX array)
-            x: Covariate matrix (JAX array)
-            W: Weighting matrix (JAX array)
-
-        Returns:
-            Objective function value (scalar)
-        """
-        # Compute moment conditions
-        moments = self._moment_cond_jax(z, y, x, beta)
-
-        # Calculate objective function: (1/n * sum(g_i))' W (1/n * sum(g_i))
-        mavg = jnp.mean(moments, axis=0)
-        obj_value = mavg.T @ W @ mavg
-
-        return obj_value
-
     # JIT-compiled functions
     @functools.partial(jax.jit, static_argnums=(0,))
     def _jit_moment_cond(self, beta, z, y, x):
@@ -610,7 +570,8 @@ class EnsmallenEstimator:
         return self._moment_cond_jax(z, y, x, beta)
 
     @functools.partial(jax.jit, static_argnums=(0,))
-    def _jit_objective(self, beta, z, y, x, W):
+    @functools.partial(jax.value_and_grad, argnums=1)
+    def _value_and_grad(self, beta, z, y, x, W):
         """JIT-compiled objective function"""
         moments = self._jit_moment_cond(beta, z, y, x)
         mavg = jnp.mean(moments, axis=0)

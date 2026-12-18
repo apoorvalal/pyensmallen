@@ -1,51 +1,54 @@
-"""Estimator-style APIs built on top of the low-level optimizers.
-
-The classes in this module wrap common supervised-learning objectives in a
-scikit-learn-like interface with fitted attributes and lightweight inference
-helpers.
-"""
+"""NumPy estimators using ensmallen for coefficient estimation."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from statistics import NormalDist
 
 import numpy as np
-from scipy.special import expit, logit
-from scipy.stats import norm
 
-from ._pyensmallen import FrankWolfe, L_BFGS
+from ._pyensmallen import L_BFGS, FrankWolfe, _normal_cdf
+from .losses import _expit
+
+_NORMAL = NormalDist()
 
 
-@dataclass
-class OptimizationResult:
-    """Container for the raw optimizer output."""
+def _features(X):
+    x = np.asarray(X, dtype=float)
+    if x.ndim != 2 or min(x.shape) == 0:
+        raise ValueError("X must be a nonempty 2D array")
+    if not np.isfinite(x).all():
+        raise ValueError("X must be finite")
+    return x
 
-    params: np.ndarray
-    objective_value: float
+
+def _target(y, n):
+    values = np.asarray(y)
+    if values.ndim == 2 and values.shape[1] == 1:
+        values = values[:, 0]
+    if values.ndim != 1 or len(values) != n:
+        raise ValueError("y must have one value per row of X")
+    if values.dtype.kind in "fci" and not np.isfinite(values).all():
+        raise ValueError("y must be finite")
+    return values
+
+
+def _weighted_cross(X, weights):
+    # Avoid a second full design matrix for every covariance calculation.
+    p = X.shape[1]
+    out = np.zeros((p, p))
+    for i in range(0, len(X), 65536):
+        block = X[i : i + 65536]
+        out += block.T @ (weights[i : i + len(block), None] * block)
+    return out
 
 
 class _BaseEstimator:
-    """Shared implementation for optimizer-backed estimators.
+    """Shared estimation, diagnostics, and classical and HC0 inference.
 
-    Parameters
-    ----------
-    alpha : float, default=0.0
-        Overall regularization strength. Larger values imply tighter feasible
-        sets and therefore stronger shrinkage. Inference is only exposed when
-        ``alpha == 0``.
-    l1_ratio : float, default=0.0
-        Regularization family selector. ``0`` corresponds to an L2 ball,
-        ``1`` corresponds to an L1 ball. Mixed values are currently not
-        supported by the exact constrained backend.
-    fit_intercept : bool, default=True
-        Whether to include an intercept term.
-    max_iterations : int, default=1000
-        Maximum number of optimizer iterations.
-    tolerance : float, default=1e-8
-        Minimum gradient norm passed to the underlying optimizer.
-    l1_smoothing : float, default=1e-6
-        Retained for backward compatibility. The current exact constrained
-        regularization path does not use this argument.
+    With alpha > 0, constrain the entire parameter vector (including intercepts)
+    to the L2 or L1 ball of radius 1/alpha. With alpha = 0 use L-BFGS by
+    default, or pass a configured smooth optimizer. Set inference=False to
+    skip covariance calculations. l1_smoothing is retained for compatibility.
     """
 
     def __init__(
@@ -56,706 +59,484 @@ class _BaseEstimator:
         max_iterations: int = 1000,
         tolerance: float = 1e-8,
         l1_smoothing: float = 1e-6,
-    ) -> None:
-        if alpha < 0:
-            raise ValueError("alpha must be non-negative")
+        *,
+        inference: bool = True,
+        optimizer=None,
+    ):
+        if not np.isfinite(alpha) or alpha < 0:
+            raise ValueError("alpha must be finite and non-negative")
         if not 0 <= l1_ratio <= 1:
             raise ValueError("l1_ratio must be between 0 and 1")
-        if l1_smoothing <= 0:
+        if not np.isfinite(l1_smoothing) or l1_smoothing <= 0:
             raise ValueError("l1_smoothing must be strictly positive")
-
+        if not isinstance(max_iterations, (int, np.integer)) or max_iterations < 1:
+            raise ValueError("max_iterations must be a positive integer")
+        if not np.isfinite(tolerance) or tolerance <= 0:
+            raise ValueError("tolerance must be finite and positive")
+        if optimizer is not None and (
+            alpha or not callable(getattr(optimizer, "optimize", None))
+        ):
+            raise ValueError("optimizer must provide optimize() and requires alpha=0")
         self.alpha = alpha
         self.l1_ratio = l1_ratio
-        self.fit_intercept = fit_intercept
+        if not isinstance(fit_intercept, (bool, np.bool_)):
+            raise TypeError("fit_intercept must be a boolean")
+        self.fit_intercept = bool(fit_intercept)
         self.max_iterations = max_iterations
         self.tolerance = tolerance
         self.l1_smoothing = l1_smoothing
+        self.inference = inference
+        self.optimizer = optimizer
+        self.n_features_in_ = self.params_ = self.coef_ = self.intercept_ = None
+        self.objective_value_ = self.optimizer_name_ = self.regularization_ = None
+        self.converged_ = self.gradient_norm_ = self.n_evaluations_ = None
+        self._set_covariances(None, None)
 
-        # Fitted attributes.
-        self.n_features_in_ = None
-        self.params_ = None
-        self.coef_ = None
-        self.intercept_ = None
-        self.objective_value_ = None
-        self.optimizer_name_ = None
-        self.regularization_ = None
-        self.covariance_ = None
-        self.std_errors_ = None
-        self.coef_std_errors_ = None
-        self.intercept_std_error_ = None
-        self.robust_covariance_ = None
-        self.robust_std_errors_ = None
-        self.robust_coef_std_errors_ = None
-        self.robust_intercept_std_error_ = None
+    def _encode(self, y):
+        y = np.asarray(y, dtype=float)
+        if not np.isfinite(y).all():
+            raise ValueError("y must be finite")
+        return y
 
-    def fit(self, X: np.ndarray, y: np.ndarray):
-        """Fit the estimator to a design matrix and response vector.
+    def _initial_params(self, X, y):
+        return np.zeros(X.shape[1])
 
-        Parameters
-        ----------
-        X : ndarray of shape (n_samples, n_features)
-            Feature matrix.
-        y : ndarray of shape (n_samples,)
-            Response vector.
+    def _solver(self, size):
+        if self.alpha:
+            if self.l1_ratio not in (0, 1):
+                raise ValueError(
+                    "Exact regularization supports l1_ratio values of 0.0 (L2) or 1.0 (L1) only"
+                )
+            p = 1.0 if self.l1_ratio else 2.0
+            return FrankWolfe(
+                p, np.full(size, float(self.alpha)), self.max_iterations, self.tolerance
+            ), f"l{int(p)}"
+        if self.optimizer is not None:
+            return self.optimizer, "none"
+        opt = L_BFGS()
+        opt.maxIterations = self.max_iterations
+        opt.minGradientNorm = self.tolerance
+        return opt, "none"
 
-        Returns
-        -------
-        self
-            The fitted estimator.
+    def fit(self, X, y):
+        """Estimate coefficients from a 2D design and one response per row.
+
+        Returns self. The independent convergence check uses the norm of the
+        mean gradient, or the Frank-Wolfe dual gap for constrained estimates.
         """
-        X_arr, y_arr = self._validate_inputs(X, y)
-        X_design = self._design_matrix(X_arr)
-        initial_params = self._initial_params(X_design, y_arr)
-        result = self._optimize(X_design, y_arr, initial_params)
+        x = _features(X)
+        y = self._encode(_target(y, len(x)))
+        design = np.column_stack((np.ones(len(x)), x)) if self.fit_intercept else x
+        start = self._initial_params(design, y)
+        solver, regularization = self._solver(start.size)
+        if self.alpha:
+            start.fill(0.0)
 
-        self.n_features_in_ = X_arr.shape[1]
-        self.params_ = result.params
-        self.objective_value_ = result.objective_value
+        calls = 0
 
-        if self.fit_intercept:
-            self.intercept_ = float(self.params_[0])
-            self.coef_ = self.params_[1:].copy()
-        else:
-            self.intercept_ = 0.0
-            self.coef_ = self.params_.copy()
+        def objective(params, gradient):
+            nonlocal calls
+            calls += 1
+            with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+                loss, grad = self._loss_and_gradient(design, y, params)
+                gradient[:] = grad / len(y)
+            return float(loss / len(y)) if np.isfinite(loss) else np.inf
 
-        self._compute_inference(X_design, y_arr)
+        params = np.asarray(solver.optimize(objective, start), dtype=float)
+        if params.shape != start.shape or not np.isfinite(params).all():
+            raise ValueError("optimizer returned invalid parameters")
+        evaluations = calls
+        grad = np.empty_like(params)
+        value = objective(params, grad)
+        if not np.isfinite(value) or not np.isfinite(grad).all():
+            raise FloatingPointError(
+                "nonfinite loss or gradient at returned parameters"
+            )
+
+        self.params_ = params
+        self.n_features_in_ = x.shape[1]
+        self.n_evaluations_ = evaluations
+        self.objective_value_ = value
+        self.optimizer_name_ = type(solver).__name__
+        self.regularization_ = regularization
+        self.gradient_norm_ = float(np.linalg.norm(grad))
+        criterion = self.gradient_norm_
+        if self.alpha:
+            dual_norm = np.inf if self.l1_ratio else 2
+            criterion = grad @ params + np.linalg.norm(grad, ord=dual_norm) / self.alpha
+        self.converged_ = bool(criterion <= self.tolerance)
+        self._split_params()
+        self._set_covariances(None, None)
+        if self.inference and not self.alpha:
+            try:
+                self._set_covariances(*self._covariances(design, y))
+            except np.linalg.LinAlgError:
+                # Predictions can still be defined for a singular design.
+                pass
         return self
 
-    def _validate_inputs(
-        self, X: np.ndarray, y: np.ndarray
-    ) -> tuple[np.ndarray, np.ndarray]:
-        X_arr = np.asarray(X, dtype=np.float64)
-        y_arr = np.asarray(y, dtype=np.float64).reshape(-1)
+    def _split_params(self):
+        self.intercept_ = float(self.params_[0]) if self.fit_intercept else 0.0
+        self.coef_ = self.params_[int(self.fit_intercept) :].copy()
 
-        if X_arr.ndim != 2:
-            raise ValueError("X must be a 2D array")
-        if y_arr.ndim != 1:
-            raise ValueError("y must be a 1D array")
-        if X_arr.shape[0] != y_arr.shape[0]:
-            raise ValueError("X and y must have the same number of rows")
+    def _split_vector(self, se):
+        if se is None:
+            return None, None
+        return se[int(self.fit_intercept) :].copy(), float(
+            se[0]
+        ) if self.fit_intercept else None
 
-        self._validate_target(y_arr)
-        return X_arr, y_arr
+    def _set_covariances(self, classical, robust):
+        for prefix, cov in (("", classical), ("robust_", robust)):
+            se = None if cov is None else np.sqrt(np.maximum(0, np.diag(cov)))
+            slopes, intercept = self._split_vector(se)
+            setattr(self, prefix + "covariance_", cov)
+            setattr(self, prefix + "std_errors_", se)
+            setattr(self, prefix + "coef_std_errors_", slopes)
+            setattr(self, prefix + "intercept_std_error_", intercept)
 
-    def _validate_target(self, y: np.ndarray) -> None:
-        return None
+    def _loss_and_gradient(self, X, y, params):
+        loss, derivative = self._terms(X @ params, y)
+        return loss, X.T @ derivative
 
-    def _design_matrix(self, X: np.ndarray) -> np.ndarray:
-        if not self.fit_intercept:
-            return np.ascontiguousarray(X)
-        intercept = np.ones((X.shape[0], 1), dtype=np.float64)
-        return np.ascontiguousarray(np.hstack([intercept, X]))
+    def _covariances(self, X, y):
+        eta = X @ self.params_
+        _, derivative = self._terms(eta, y)
+        weights, scale = self._information(eta, y, len(y) - X.shape[1])
+        fisher = X.T @ X if weights is None else _weighted_cross(X, weights)
+        if np.linalg.matrix_rank(fisher) < fisher.shape[0]:
+            raise np.linalg.LinAlgError("singular information")
+        inv = np.linalg.inv(fisher)
+        meat = _weighted_cross(X, derivative**2)
+        return (None if scale is None else scale * inv), inv @ meat @ inv.T
 
-    def _optimize(
-        self,
-        X: np.ndarray,
-        y: np.ndarray,
-        initial_params: np.ndarray,
-    ) -> OptimizationResult:
-        objective = self._objective(X, y)
-        regularization = self._regularization_mode()
-
-        if regularization == "none":
-            optimizer = L_BFGS()
-            optimizer.maxIterations = self.max_iterations
-            optimizer.minGradientNorm = self.tolerance
-            params = optimizer.optimize(objective, np.ascontiguousarray(initial_params))
-            self.optimizer_name_ = "L_BFGS"
-        else:
-            p = 1.0 if regularization == "l1" else 2.0
-            fw = FrankWolfe(
-                p,
-                np.ascontiguousarray(self._constraint_weights(initial_params.shape[0])),
-                self.max_iterations,
-                self.tolerance,
-            )
-            params = fw.optimize(
-                objective,
-                np.ascontiguousarray(
-                    self._regularized_initial_params(initial_params, regularization)
-                ),
-            )
-            self.optimizer_name_ = "FrankWolfe"
-
-        self.regularization_ = regularization
-
-        grad = np.zeros_like(params)
-        objective_value = objective(params, grad)
-        return OptimizationResult(params=params, objective_value=objective_value)
-
-    def _objective(self, X: np.ndarray, y: np.ndarray):
-        n_samples = X.shape[0]
-
-        def objective(params: np.ndarray, gradient: np.ndarray) -> float:
-            loss_value, grad = self._loss_and_gradient(X, y, params)
-            loss_value = loss_value / n_samples
-            grad = grad / n_samples
-            gradient[:] = grad
-            return float(loss_value)
-
-        return objective
-
-    def _regularization_mode(self) -> str:
-        if self.alpha == 0:
-            return "none"
-        if np.isclose(self.l1_ratio, 0.0):
-            return "l2"
-        if np.isclose(self.l1_ratio, 1.0):
-            return "l1"
-        raise ValueError(
-            "Exact regularization currently supports l1_ratio values of 0.0 "
-            "(L2) or 1.0 (L1) only"
-        )
-
-    def _constraint_weights(self, n_params: int) -> np.ndarray:
-        return np.full(n_params, self.alpha, dtype=np.float64)
-
-    def _regularized_initial_params(
-        self, initial_params: np.ndarray, regularization: str
-    ) -> np.ndarray:
-        return np.zeros_like(initial_params)
-
-    def _initial_params(self, X: np.ndarray, y: np.ndarray) -> np.ndarray:
-        return np.zeros(X.shape[1], dtype=np.float64)
-
-    def _loss_and_gradient(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> tuple[float, np.ndarray]:
-        raise NotImplementedError
-
-    def _compute_inference(self, X: np.ndarray, y: np.ndarray) -> None:
-        if self.alpha != 0:
-            self.covariance_ = None
-            self.std_errors_ = None
-            self.coef_std_errors_ = None
-            self.intercept_std_error_ = None
-            self.robust_covariance_ = None
-            self.robust_std_errors_ = None
-            self.robust_coef_std_errors_ = None
-            self.robust_intercept_std_error_ = None
-            return
-
-        try:
-            covariance = self._covariance_matrix(X, y, self.params_)
-        except np.linalg.LinAlgError:
-            covariance = None
-
-        self.covariance_ = covariance
-        (
-            self.std_errors_,
-            self.coef_std_errors_,
-            self.intercept_std_error_,
-        ) = self._split_standard_errors(covariance)
-
-        try:
-            robust_covariance = self._robust_covariance_matrix(X, y, self.params_)
-        except np.linalg.LinAlgError:
-            robust_covariance = None
-
-        self.robust_covariance_ = robust_covariance
-        (
-            self.robust_std_errors_,
-            self.robust_coef_std_errors_,
-            self.robust_intercept_std_error_,
-        ) = self._split_standard_errors(robust_covariance)
-
-    def _covariance_matrix(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> np.ndarray | None:
-        raise NotImplementedError
-
-    def _split_standard_errors(
-        self, covariance: np.ndarray | None
-    ) -> tuple[np.ndarray | None, np.ndarray | None, float | None]:
-        if covariance is None:
-            return None, None, None
-
-        std_errors = np.sqrt(np.diag(covariance))
-        if self.fit_intercept:
-            return std_errors, std_errors[1:].copy(), float(std_errors[0])
-        return std_errors, std_errors.copy(), None
-
-    def _score_matrix(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> np.ndarray:
-        raise NotImplementedError
-
-    def _bread_matrix(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> np.ndarray:
-        raise NotImplementedError
-
-    def _robust_covariance_matrix(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> np.ndarray:
-        n_obs = X.shape[0]
-        scores = self._score_matrix(X, y, params)
-        bread = self._bread_matrix(X, y, params)
-        bread_inv = np.linalg.inv(bread)
-        meat = (scores.T @ scores) / n_obs
-        return (bread_inv @ meat @ bread_inv) / n_obs
-
-    def _inference_arrays(
-        self, covariance_type: str = "nonrobust"
-    ) -> tuple[np.ndarray | None, np.ndarray | None]:
-        if covariance_type == "nonrobust":
-            return self.covariance_, self.std_errors_
-        if covariance_type == "robust":
-            return self.robust_covariance_, self.robust_std_errors_
-        raise ValueError("covariance_type must be either 'nonrobust' or 'robust'")
-
-    def confidence_intervals(
-        self, alpha: float = 0.05, covariance_type: str = "nonrobust"
-    ) -> np.ndarray:
-        """Return parameter confidence intervals.
-
-        Parameters
-        ----------
-        alpha : float, default=0.05
-            Two-sided significance level.
-        covariance_type : {"nonrobust", "robust"}, default="nonrobust"
-            Covariance estimator used to construct intervals.
-
-        Returns
-        -------
-        ndarray of shape (n_params, 2)
-            Lower and upper confidence bounds for each fitted parameter.
-        """
+    def _standard_errors(self, covariance_type):
         if self.params_ is None:
-            raise ValueError("Call fit before requesting confidence intervals")
-        covariance, std_errors = self._inference_arrays(covariance_type=covariance_type)
-        if covariance is None or std_errors is None:
+            raise ValueError("Call fit first")
+        if covariance_type not in ("nonrobust", "robust"):
+            raise ValueError("covariance_type must be 'nonrobust' or 'robust'")
+        se = (
+            self.robust_std_errors_ if covariance_type == "robust" else self.std_errors_
+        )
+        if se is None:
             raise ValueError(
-                "Confidence intervals are only available for unregularized fitted models"
+                "Inference unavailable. Check inference, regularization and design rank."
             )
+        return se
 
-        z_value = norm.ppf(1.0 - alpha / 2.0)
-        lower = self.params_ - z_value * std_errors
-        upper = self.params_ + z_value * std_errors
-        return np.column_stack([lower, upper])
+    def confidence_intervals(self, alpha=0.05, covariance_type="nonrobust"):
+        """Two-sided normal intervals in the order of params_."""
+        if not 0 < alpha < 1:
+            raise ValueError("alpha must lie strictly between zero and one")
+        se = self._standard_errors(covariance_type)
+        width = -_NORMAL.inv_cdf(alpha / 2) * se
+        return np.column_stack((self.params_ - width, self.params_ + width))
 
-    def summary(
-        self, alpha: float = 0.05, covariance_type: str = "nonrobust"
-    ) -> np.ndarray:
-        """Return a compact numeric parameter summary.
+    def summary(self, alpha=0.05, covariance_type="nonrobust"):
+        """Return coefficient, standard error and two confidence limits per row."""
+        se = self._standard_errors(covariance_type)
+        ci = self.confidence_intervals(alpha, covariance_type)
+        return np.column_stack((self.params_, se, ci))
 
-        Parameters
-        ----------
-        alpha : float, default=0.05
-            Two-sided significance level used for the confidence interval.
-        covariance_type : {"nonrobust", "robust"}, default="nonrobust"
-            Covariance estimator used to compute standard errors and intervals.
-
-        Returns
-        -------
-        ndarray of shape (n_params, 4)
-            Array with columns ``[coef, se, ci_lb, ci_ub]``.
-        """
+    def decision_function(self, X):
+        """Return the linear predictor including the fitted intercept."""
         if self.params_ is None:
-            raise ValueError("Call fit before requesting a summary")
-        _, std_errors = self._inference_arrays(covariance_type=covariance_type)
-        if std_errors is None:
-            raise ValueError(
-                "Summary output is only available for unregularized fitted models"
-            )
-
-        intervals = self.confidence_intervals(
-            alpha=alpha, covariance_type=covariance_type
-        )
-        return np.column_stack(
-            [self.params_, std_errors, intervals[:, 0], intervals[:, 1]]
-        )
-
-    def decision_function(self, X: np.ndarray) -> np.ndarray:
-        """Compute the linear predictor for the provided feature matrix.
-
-        Parameters
-        ----------
-        X : ndarray of shape (n_samples, n_features)
-            Feature matrix.
-
-        Returns
-        -------
-        ndarray of shape (n_samples,)
-            The linear predictor ``X @ coef_ + intercept_``.
-        """
-        X_arr = np.asarray(X, dtype=np.float64)
-        if X_arr.ndim != 2:
-            raise ValueError("X must be a 2D array")
-        return X_arr @ self.coef_ + self.intercept_
-
-    def score(self, X: np.ndarray, y: np.ndarray) -> float:
-        raise NotImplementedError
+            raise ValueError("Call fit before prediction")
+        x = _features(X)
+        if x.shape[1] != self.n_features_in_:
+            raise ValueError(f"expected {self.n_features_in_} features")
+        return x @ self.coef_.T + self.intercept_
 
 
 class LinearRegression(_BaseEstimator):
-    """Linear regression estimated by direct optimization of squared loss.
+    """Gaussian linear regression with identity link and least-squares loss."""
 
-    The fitted model minimizes the average squared-error objective. When
-    ``alpha > 0``, the optimization backend switches to Frank-Wolfe over an
-    exact L1 or L2 ball, depending on ``l1_ratio``. For unregularized fits,
-    both classical and robust sandwich covariance estimators are available.
+    def _terms(self, eta, y):
+        residual = eta - y
+        return 0.5 * (residual @ residual), residual
 
-    Attributes
-    ----------
-    coef_ : ndarray of shape (n_features,)
-        Estimated slope coefficients.
-    intercept_ : float
-        Estimated intercept. Equals ``0.0`` when ``fit_intercept=False``.
-    params_ : ndarray of shape (n_params,)
-        Full parameter vector, including the intercept when present.
-    std_errors_ : ndarray or None
-        Classical standard errors for ``params_``.
-    robust_std_errors_ : ndarray or None
-        Heteroskedasticity-robust sandwich standard errors for ``params_``.
-    """
+    def _information(self, eta, y, df):
+        residual = eta - y
+        return None, residual @ residual / df if df > 0 else None
 
-    def _initial_params(self, X: np.ndarray, y: np.ndarray) -> np.ndarray:
-        params, *_ = np.linalg.lstsq(X, y, rcond=None)
-        return np.asarray(params, dtype=np.float64)
-
-    def fit(self, X: np.ndarray, y: np.ndarray):
-        """Fit the linear regression model.
-
-        Parameters
-        ----------
-        X : ndarray of shape (n_samples, n_features)
-            Feature matrix.
-        y : ndarray of shape (n_samples,)
-            Response vector.
-
-        Returns
-        -------
-        LinearRegression
-            The fitted estimator.
-        """
-        return super().fit(X, y)
-
-    def _loss_and_gradient(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> tuple[float, np.ndarray]:
-        residuals = X @ params - y
-        loss = 0.5 * np.dot(residuals, residuals)
-        grad = X.T @ residuals
-        return loss, grad
-
-    def _covariance_matrix(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> np.ndarray:
-        n_obs, n_params = X.shape
-        residuals = y - X @ params
-        sigma2 = np.dot(residuals, residuals) / max(n_obs - n_params, 1)
-        xtx_inv = np.linalg.inv(X.T @ X)
-        return sigma2 * xtx_inv
-
-    def _score_matrix(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> np.ndarray:
-        residuals = y - X @ params
-        return X * residuals[:, np.newaxis]
-
-    def _bread_matrix(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> np.ndarray:
-        n_obs = X.shape[0]
-        return (X.T @ X) / n_obs
-
-    def predict(self, X: np.ndarray) -> np.ndarray:
-        """Predict the conditional mean response.
-
-        Parameters
-        ----------
-        X : ndarray of shape (n_samples, n_features)
-            Feature matrix.
-
-        Returns
-        -------
-        ndarray of shape (n_samples,)
-            Predicted mean response.
-        """
+    def predict(self, X):
+        """Predict the conditional mean."""
         return self.decision_function(X)
 
-    def confidence_intervals(
-        self, alpha: float = 0.05, covariance_type: str = "nonrobust"
-    ) -> np.ndarray:
-        """Return coefficient confidence intervals.
-
-        Parameters
-        ----------
-        alpha : float, default=0.05
-            Two-sided significance level.
-        covariance_type : {"nonrobust", "robust"}, default="nonrobust"
-            Covariance estimator used to construct intervals.
-
-        Returns
-        -------
-        ndarray of shape (n_params, 2)
-            Lower and upper confidence bounds for each fitted parameter.
-        """
-        return super().confidence_intervals(
-            alpha=alpha, covariance_type=covariance_type
-        )
-
-    def summary(
-        self, alpha: float = 0.05, covariance_type: str = "nonrobust"
-    ) -> np.ndarray:
-        """Return ``[coef, se, ci_lb, ci_ub]`` for each fitted parameter."""
-        return super().summary(alpha=alpha, covariance_type=covariance_type)
-
-    def score(self, X: np.ndarray, y: np.ndarray) -> float:
-        """Return the coefficient of determination, ``R^2``.
-
-        Parameters
-        ----------
-        X : ndarray of shape (n_samples, n_features)
-            Feature matrix.
-        y : ndarray of shape (n_samples,)
-            Observed response vector.
-
-        Returns
-        -------
-        float
-            The in-sample ``R^2`` statistic.
-        """
-        y_arr = np.asarray(y, dtype=np.float64).reshape(-1)
-        residuals = y_arr - self.predict(X)
-        total = y_arr - y_arr.mean()
-        denom = np.dot(total, total)
-        if np.isclose(denom, 0.0):
-            return 1.0 if np.allclose(residuals, 0.0) else 0.0
-        return float(1.0 - np.dot(residuals, residuals) / denom)
+    def score(self, X, y):
+        """Coefficient of determination (R squared)."""
+        predicted = self.predict(X)
+        y = self._encode(_target(y, len(predicted)))
+        residual = y - predicted
+        total = y - y.mean()
+        denom = total @ total
+        if denom == 0:
+            return float(np.allclose(residual, 0.0))
+        return float(1 - residual @ residual / denom)
 
 
-class LogisticRegression(_BaseEstimator):
-    """Binary logistic regression estimated by maximum likelihood.
+class _Classifier(_BaseEstimator):
+    def predict(self, X):
+        """Predict the most probable class."""
+        probabilities = self.predict_proba(X)
+        return self.classes_[probabilities.argmax(axis=1)]
 
-    The model minimizes the negative Bernoulli log-likelihood. For
-    regularized fits, the optimizer switches to Frank-Wolfe over an exact L1
-    or L2 ball. For unregularized fits, the class exposes classical
-    inverse-information covariance estimates and robust QMLE sandwich
-    covariance estimates.
+    def score(self, X, y):
+        """Fraction of labels predicted correctly."""
+        predicted = self.predict(X)
+        return float(np.mean(predicted == _target(y, len(predicted))))
 
-    Attributes
-    ----------
-    coef_ : ndarray of shape (n_features,)
-        Estimated slope coefficients.
-    intercept_ : float
-        Estimated intercept. Equals ``0.0`` when ``fit_intercept=False``.
-    params_ : ndarray of shape (n_params,)
-        Full parameter vector, including the intercept when present.
-    std_errors_ : ndarray or None
-        Classical standard errors for ``params_``.
-    robust_std_errors_ : ndarray or None
-        Robust QMLE standard errors for ``params_``.
-    """
 
-    def _validate_target(self, y: np.ndarray) -> None:
-        unique_values = np.unique(y)
-        if not np.all(np.isin(unique_values, [0.0, 1.0])):
+class _Binary(_Classifier):
+    def _encode(self, y):
+        y = super()._encode(y)
+        if not np.isin(y, (0, 1)).all() or y.min() == y.max():
+            raise ValueError("expected both binary outcomes encoded as 0 and 1")
+        return y
+
+    def _initial_params(self, X, y):
+        params = super()._initial_params(X, y)
+        if self.fit_intercept:
+            params[0] = self._link(y.mean())
+        return params
+
+    def _split_params(self):
+        super()._split_params()
+        self.classes_ = np.array([0, 1])
+
+    def predict_proba(self, X):
+        """Return two columns in class order, P(Y=0) and P(Y=1)."""
+        p = self._probability(self.decision_function(X))
+        return np.column_stack((1.0 - p, p))
+
+    def predict(self, X):
+        """Classify using a probability threshold of 0.5."""
+        return (self.decision_function(X) >= 0).astype(int)
+
+
+class LogisticRegression(_Binary):
+    """Bernoulli regression with the logit link."""
+
+    _probability = staticmethod(_expit)
+
+    def _link(self, p):
+        return np.log(p) - np.log1p(-p)
+
+    def _terms(self, eta, y):
+        loss = np.logaddexp(0.0, (1.0 - 2.0 * y) * eta).sum()
+        return loss, _expit(eta) - y
+
+    def _information(self, eta, y, df):
+        p = _expit(eta)
+        return p * (1.0 - p), 1.0
+
+
+class ProbitRegression(_Binary):
+    """Bernoulli regression with a standard normal CDF as the inverse link."""
+
+    _probability = staticmethod(_normal_cdf)
+
+    def _link(self, p):
+        return _NORMAL.inv_cdf(p)
+
+    def _terms(self, eta, y):
+        sign = 2.0 * y - 1.0
+        z = sign * eta
+        # Evaluate log Phi directly in the left tail via the Mills expansion.
+        log_pdf = -0.5 * z**2 - 0.5 * np.log(2.0 * np.pi)
+        tail = z < -30
+        log_p = np.log(_normal_cdf(np.maximum(z, -30.0)))
+        t = -z[tail]
+        u = 1.0 / t**2
+        mills = (1.0 - u * (1.0 - u * (3.0 - u * (15.0 - u * 105.0)))) / t
+        log_p[tail] = log_pdf[tail] + np.log(mills)
+        ratio = np.exp(log_pdf - log_p)
+        ratio[tail] = 1.0 / mills
+        return -log_p.sum(), -sign * ratio
+
+    def _information(self, eta, y, df):
+        denominator = _normal_cdf(eta) * _normal_cdf(-eta)
+        return np.exp(-(eta**2)) / (2 * np.pi * np.maximum(denominator, 1e-300)), 1.0
+
+
+class _LogMean(_BaseEstimator):
+    def _encode(self, y):
+        y = super()._encode(y)
+        if np.any(y < 0) or not np.any(y > 0):
             raise ValueError(
-                "LogisticRegression expects a binary target encoded as 0/1"
+                "expected non-negative outcomes with at least one positive value"
             )
+        return y
 
-    def fit(self, X: np.ndarray, y: np.ndarray):
-        """Fit the logistic regression model.
-
-        Parameters
-        ----------
-        X : ndarray of shape (n_samples, n_features)
-            Feature matrix.
-        y : ndarray of shape (n_samples,)
-            Binary response encoded as ``0`` or ``1``.
-
-        Returns
-        -------
-        LogisticRegression
-            The fitted estimator.
-        """
-        return super().fit(X, y)
-
-    def _initial_params(self, X: np.ndarray, y: np.ndarray) -> np.ndarray:
-        params = np.zeros(X.shape[1], dtype=np.float64)
+    def _initial_params(self, X, y):
+        params = super()._initial_params(X, y)
         if self.fit_intercept:
-            p = np.clip(y.mean(), 1e-6, 1 - 1e-6)
-            params[0] = float(logit(p))
+            params[0] = np.log(y.mean())
         return params
 
-    def _loss_and_gradient(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> tuple[float, np.ndarray]:
-        linear_predictor = X @ params
-        probs = expit(linear_predictor)
-        loss = np.sum(np.logaddexp(0.0, linear_predictor) - y * linear_predictor)
-        grad = X.T @ (probs - y)
-        return loss, grad
+    def predict(self, X):
+        """Predict the conditional mean using the inverse log link."""
+        return np.exp(self.decision_function(X))
 
-    def _covariance_matrix(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> np.ndarray:
-        probs = expit(X @ params)
-        weights = np.clip(probs * (1.0 - probs), 1e-10, None)
-        fisher = X.T @ (weights[:, np.newaxis] * X)
-        return np.linalg.inv(fisher)
-
-    def _score_matrix(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> np.ndarray:
-        probs = expit(X @ params)
-        return X * (y - probs)[:, np.newaxis]
-
-    def _bread_matrix(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> np.ndarray:
-        n_obs = X.shape[0]
-        probs = expit(X @ params)
-        weights = np.clip(probs * (1.0 - probs), 1e-10, None)
-        return (X.T @ (weights[:, np.newaxis] * X)) / n_obs
-
-    def predict_proba(self, X: np.ndarray) -> np.ndarray:
-        """Return class probabilities for the binary response.
-
-        Parameters
-        ----------
-        X : ndarray of shape (n_samples, n_features)
-            Feature matrix.
-
-        Returns
-        -------
-        ndarray of shape (n_samples, 2)
-            Column-stacked probabilities for classes ``0`` and ``1``.
-        """
-        probs = expit(self.decision_function(X))
-        return np.column_stack([1.0 - probs, probs])
-
-    def predict(self, X: np.ndarray) -> np.ndarray:
-        """Predict binary class labels using a 0.5 threshold."""
-        return (self.predict_proba(X)[:, 1] >= 0.5).astype(np.int64)
-
-    def confidence_intervals(
-        self, alpha: float = 0.05, covariance_type: str = "nonrobust"
-    ) -> np.ndarray:
-        """Return coefficient confidence intervals."""
-        return super().confidence_intervals(
-            alpha=alpha, covariance_type=covariance_type
-        )
-
-    def summary(
-        self, alpha: float = 0.05, covariance_type: str = "nonrobust"
-    ) -> np.ndarray:
-        """Return ``[coef, se, ci_lb, ci_ub]`` for each fitted parameter."""
-        return super().summary(alpha=alpha, covariance_type=covariance_type)
-
-    def score(self, X: np.ndarray, y: np.ndarray) -> float:
-        """Return mean classification accuracy on the provided sample."""
-        y_arr = np.asarray(y, dtype=np.int64).reshape(-1)
-        return float(np.mean(self.predict(X) == y_arr))
+    def score(self, X, y):
+        """Negative mean unit deviance. A perfect prediction scores zero."""
+        eta = self.decision_function(X)
+        y = _BaseEstimator._encode(self, _target(y, len(eta)))
+        if np.any(y < 0):
+            raise ValueError("expected non-negative outcomes")
+        return -float(self._deviance(eta, y).mean())
 
 
-class PoissonRegression(_BaseEstimator):
-    """Poisson regression estimated by maximum likelihood.
+class PoissonRegression(_LogMean):
+    """Poisson regression with log link. Nonnegative fractional responses are allowed."""
 
-    The model minimizes the negative Poisson log-likelihood. For regularized
-    fits, the optimizer switches to Frank-Wolfe over an exact L1 or L2 ball.
-    For unregularized fits, the class exposes classical inverse-information
-    covariance estimates and robust QMLE sandwich covariance estimates.
+    def _terms(self, eta, y):
+        mu = np.exp(eta)
+        return np.sum(mu - y * eta), mu - y
 
-    Attributes
-    ----------
-    coef_ : ndarray of shape (n_features,)
-        Estimated slope coefficients.
-    intercept_ : float
-        Estimated intercept. Equals ``0.0`` when ``fit_intercept=False``.
-    params_ : ndarray of shape (n_params,)
-        Full parameter vector, including the intercept when present.
-    std_errors_ : ndarray or None
-        Classical standard errors for ``params_``.
-    robust_std_errors_ : ndarray or None
-        Robust QMLE standard errors for ``params_``.
+    def _information(self, eta, y, df):
+        return np.exp(eta), 1.0
+
+    def _deviance(self, eta, y):
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return 2 * (np.where(y > 0, y * (np.log(y) - eta), 0) - y + np.exp(eta))
+
+
+class NegativeBinomialRegression(_LogMean):
+    """NB2 regression with fixed dispersion and variance mu + dispersion * mu**2."""
+
+    def __init__(self, *args, dispersion=1.0, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not np.isfinite(dispersion) or dispersion <= 0:
+            raise ValueError("dispersion must be finite and positive")
+        self.dispersion = float(dispersion)
+
+    def _terms(self, eta, y):
+        r = 1.0 / self.dispersion
+        z = eta - np.log(r)
+        loss = r * np.logaddexp(0, z) + y * np.logaddexp(0, -z)
+        return loss.sum(), (y + r) * _expit(z) - y
+
+    def _information(self, eta, y, df):
+        r = 1.0 / self.dispersion
+        return r * _expit(eta - np.log(r)), 1.0
+
+    def _deviance(self, eta, y):
+        r = 1.0 / self.dispersion
+        with np.errstate(divide="ignore", invalid="ignore"):
+            first = np.where(y > 0, y * (np.log(y) - eta), 0)
+        return 2 * (first - (y + r) * (np.log(y + r) - np.logaddexp(eta, np.log(r))))
+
+
+class GammaRegression(_LogMean):
+    """Gamma regression with log link and Pearson dispersion for inference."""
+
+    def _encode(self, y):
+        y = super()._encode(y)
+        if np.any(y <= 0):
+            raise ValueError("Gamma responses must be strictly positive")
+        return y
+
+    def _terms(self, eta, y):
+        ratio = y * np.exp(-eta)
+        return (eta + ratio).sum(), 1.0 - ratio
+
+    def _information(self, eta, y, df):
+        residual = y * np.exp(-eta) - 1.0
+        return None, residual @ residual / df if df > 0 else None
+
+    def _deviance(self, eta, y):
+        if np.any(y <= 0):
+            raise ValueError("Gamma responses must be strictly positive")
+        return 2 * (y * np.exp(-eta) - 1 - np.log(y) + eta)
+
+
+class MultinomialLogit(_Classifier):
+    """Multinomial logit with the first sorted class as reference.
+
+    coef_ has one row per non-reference class. params_ and summary() use
+    class-major order with the intercept first in each block.
     """
 
-    def _validate_target(self, y: np.ndarray) -> None:
-        if np.any(y < 0):
-            raise ValueError("PoissonRegression expects a non-negative target")
+    def fit(self, X, y):
+        """Fit a reference-category model to numeric or string labels."""
+        classes, encoded = np.unique(_target(y, len(X)), return_inverse=True)
+        if len(classes) < 2:
+            raise ValueError("expected at least two classes")
+        super().fit(X, encoded)
+        self.classes_ = classes
+        return self
 
-    def fit(self, X: np.ndarray, y: np.ndarray):
-        """Fit the Poisson regression model.
+    def _encode(self, y):
+        return y.astype(np.intp, copy=False)
 
-        Parameters
-        ----------
-        X : ndarray of shape (n_samples, n_features)
-            Feature matrix.
-        y : ndarray of shape (n_samples,)
-            Non-negative count response.
-
-        Returns
-        -------
-        PoissonRegression
-            The fitted estimator.
-        """
-        return super().fit(X, y)
-
-    def _initial_params(self, X: np.ndarray, y: np.ndarray) -> np.ndarray:
-        params = np.zeros(X.shape[1], dtype=np.float64)
+    def _initial_params(self, X, y):
+        counts = np.bincount(y)
+        params = np.zeros((len(counts) - 1, X.shape[1]))
         if self.fit_intercept:
-            params[0] = np.log(np.clip(y.mean(), 1e-6, None))
-        return params
+            params[:, 0] = np.log(counts[1:] / counts[0])
+        return params.ravel()
 
-    def _loss_and_gradient(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> tuple[float, np.ndarray]:
-        linear_predictor = np.clip(X @ params, -30.0, 30.0)
-        mean = np.exp(linear_predictor)
-        loss = np.sum(mean - y * linear_predictor)
-        grad = X.T @ (mean - y)
-        return loss, grad
+    def _split_params(self):
+        slopes, intercept = self._split_vector(self.params_)
+        self.coef_ = slopes
+        self.intercept_ = intercept if self.fit_intercept else np.zeros(len(slopes))
 
-    def _covariance_matrix(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> np.ndarray:
-        mean = np.exp(np.clip(X @ params, -30.0, 30.0))
-        fisher = X.T @ (mean[:, np.newaxis] * X)
-        return np.linalg.inv(fisher)
+    def _split_vector(self, se):
+        if se is None:
+            return None, None
+        matrix = se.reshape(-1, self.n_features_in_ + int(self.fit_intercept))
+        if self.fit_intercept:
+            return matrix[:, 1:].copy(), matrix[:, 0].copy()
+        return matrix.copy(), None
 
-    def _score_matrix(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> np.ndarray:
-        mean = np.exp(np.clip(X @ params, -30.0, 30.0))
-        return X * (y - mean)[:, np.newaxis]
+    @staticmethod
+    def _probabilities(logits, y=None):
+        z = np.column_stack((np.zeros(len(logits)), logits))
+        z -= z.max(axis=1, keepdims=True)
+        p = np.exp(z)
+        total = p.sum(axis=1)
+        loss = None
+        if y is not None:
+            loss = (np.log(total) - z[np.arange(len(y)), y]).sum()
+        p /= total[:, None]
+        return p, loss
 
-    def _bread_matrix(
-        self, X: np.ndarray, y: np.ndarray, params: np.ndarray
-    ) -> np.ndarray:
-        n_obs = X.shape[0]
-        mean = np.exp(np.clip(X @ params, -30.0, 30.0))
-        return (X.T @ (mean[:, np.newaxis] * X)) / n_obs
+    def _loss_and_gradient(self, X, y, params):
+        logits = X @ params.reshape(-1, X.shape[1]).T
+        p, loss = self._probabilities(logits, y)
+        p[np.arange(len(y)), y] -= 1
+        return loss, (p[:, 1:].T @ X).ravel()
 
-    def predict(self, X: np.ndarray) -> np.ndarray:
-        """Predict the conditional mean count."""
-        return np.exp(np.clip(self.decision_function(X), -30.0, 30.0))
+    def predict_proba(self, X):
+        """Return probabilities in classes_ order, including the reference."""
+        return self._probabilities(self.decision_function(X))[0]
 
-    def confidence_intervals(
-        self, alpha: float = 0.05, covariance_type: str = "nonrobust"
-    ) -> np.ndarray:
-        """Return coefficient confidence intervals."""
-        return super().confidence_intervals(
-            alpha=alpha, covariance_type=covariance_type
-        )
+    def _covariances(self, X, y):
+        p = self._probabilities(X @ self.params_.reshape(-1, X.shape[1]).T)[0][:, 1:]
+        errors = p - (y[:, None] == np.arange(1, p.shape[1] + 1))
+        fisher = np.empty((self.params_.size, self.params_.size))
+        meat = np.empty_like(fisher)
+        k = X.shape[1]
+        for a in range(p.shape[1]):
+            rows = slice(a * k, (a + 1) * k)
+            for b in range(a + 1):
+                cols = slice(b * k, (b + 1) * k)
+                weights = p[:, a] * ((a == b) - p[:, b])
+                fisher[rows, cols] = _weighted_cross(X, weights)
+                meat[rows, cols] = _weighted_cross(X, errors[:, a] * errors[:, b])
+                fisher[cols, rows] = fisher[rows, cols].T
+                meat[cols, rows] = meat[rows, cols].T
+        if np.linalg.matrix_rank(fisher) < len(fisher):
+            raise np.linalg.LinAlgError("singular information")
+        inv = np.linalg.inv(fisher)
+        return inv, inv @ meat @ inv.T
 
-    def summary(
-        self, alpha: float = 0.05, covariance_type: str = "nonrobust"
-    ) -> np.ndarray:
-        """Return ``[coef, se, ci_lb, ci_ub]`` for each fitted parameter."""
-        return super().summary(alpha=alpha, covariance_type=covariance_type)
 
-    def score(self, X: np.ndarray, y: np.ndarray) -> float:
-        """Return the negative mean Poisson deviance."""
-        y_arr = np.asarray(y, dtype=np.float64).reshape(-1)
-        mean = np.clip(self.predict(X), 1e-10, None)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            deviance_terms = np.where(
-                y_arr > 0,
-                y_arr * np.log(y_arr / mean) - (y_arr - mean),
-                mean,
-            )
-        return float(-2.0 * np.mean(deviance_terms))
+# Short econometric names alongside the original estimator API.
+OLS = LinearRegression
+Logit = LogisticRegression
+Poisson = PoissonRegression
+Probit = ProbitRegression
+NegativeBinomial = NegativeBinomialRegression
+MultinomialLogisticRegression = MultinomialLogit

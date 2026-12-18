@@ -1,93 +1,82 @@
 # Optimizers
 
-The bindings expose low-level optimizer classes directly from `ensmallen`. These are useful when you want to optimize a custom objective instead of using the estimator wrappers.
+## Smooth objectives
 
-## Available optimizers
-
-### `L_BFGS`
-
-Primary smooth optimizer for likelihood and M-estimation problems.
-
-Use when:
-
-- the objective is differentiable
-- you can evaluate the full objective and gradient
-- you want fast, stable convergence on moderate-dimensional parameter vectors
-
-Exposed controls include:
-
-- `numBasis`
-- `maxIterations`
-- `armijoConstant`
-- `wolfe`
-- `minGradientNorm`
-- `factr`
-- `maxLineSearchTrials`
-- `minStep`
-- `maxStep`
-
-Basic pattern:
+Pass a one-dimensional initial point. Write the derivative into the supplied array and return the scalar loss. The solver returns a new vector.
 
 ```python
 import numpy as np
-import pyensmallen as pye
+import pyensmallen as pe
 
-def objective(params, gradient):
-    gradient[:] = 2 * params
-    return float(np.dot(params, params))
+def loss(theta, gradient):
+    gradient[:] = theta - 3
+    return 0.5 * np.sum((theta - 3)**2)
 
-opt = pye.L_BFGS()
-theta0 = np.array([1.0, -1.0])
-theta_hat = opt.optimize(objective, theta0)
+theta = pe.LBFGS().optimize(loss, np.zeros(2))
 ```
 
-### `FrankWolfe`
+`LBFGS` and `L_BFGS` name the same optimizer. Its controls include `numBasis`, `maxIterations`, `minGradientNorm`, `factr`, `armijoConstant`, `wolfe`, `maxLineSearchTrials`, `minStep` and `maxStep`. The built-in `linear_obj`, `logistic_obj` and `poisson_obj` take `(theta, gradient, X, y)` and return summed objectives.
 
-Constrained first-order optimizer for smooth objectives over an `L_p` ball.
+| Family | Python names |
+|---|---|
+| Descent | `GradientDescent`, `DeltaBarDelta`, `MomentumDeltaBarDelta`, `Lookahead` |
+| Coordinate descent | `CyclicCD`, `RandomCD` (also `CD`), `GreedyCD` |
+| SGD | `SGD` (also `StandardSGD`), `MomentumSGD`, `NesterovMomentumSGD`, `QHSGD`, `DemonSGD`, `BigBatchSGD`, `SGDR`, `SnapshotSGDR`, `SPALeRASGD` |
+| Adaptive steps | `AdaGrad`, `AdaSqrt`, `AdaDelta`, `RMSProp`, `SMORMS3`, `WNGrad`, `Eve` |
+| Adaptive moments | `Adam`, `AdaMax`, `AMSGrad`, `OptimisticAdam`, `Nadam`, `NadaMax`, the six corresponding `Demon` variants, `AdaBelief`, `FTML`, `SWATS`, `Yogi`, `AdaBound`, `AMSBound`, `Padam`, `QHAdam` |
+| Finite sums | `SVRG`, `SVRG_BB`, `SARAH`, `SARAH_Plus`, `IQN`, `Katyusha`, `KatyushaProximal` |
+| Proximal steps | `FBS`, `FASTA`, `FISTA` add an L1 penalty of strength `l1` to your smooth loss |
 
-Use when:
+The delta-bar-delta and proximal families require recent ensmallen headers. Inspect `pe.__ensmallen_version__` and `pe.__all__` to check your build. See [ensmallen](https://ensmallen.org/docs.html) for algorithm details.
 
-- you want explicit norm constraints
-- you are using lasso, ridge, or elastic-net style feasible sets
-- projection-free updates are preferable to unconstrained optimization
+## Mini-batches
 
-### `SimplexFrankWolfe`
+`optimize` treats the loss as one term. For a solver exposing `optimize_batches`, sum the objective and gradient over the supplied row indices. The adapter handles the last short batch and owns the shuffle seed.
 
-Frank-Wolfe variant specialized to simplex constraints.
+```python
+X = np.arange(24, dtype=float).reshape(12, 2) / 24
+y = X @ [0.4, -0.2]
 
-Use when:
+def batch(theta, gradient, rows):
+    design = X[rows]
+    residual = design @ theta - y[rows]
+    gradient[:] = design.T @ residual
+    return 0.5 * residual @ residual
 
-- coefficients must be nonnegative and sum to one
-- you are fitting synthetic-control or balancing-weight style models
+solver = pe.SGD(stepSize=0.1, batchSize=5, maxIterations=1200)
+theta = solver.optimize_batches(batch, np.zeros(2), n_samples=len(y), seed=42)
+```
 
-### Adam-family optimizers
+For SGD, `maxIterations` counts observations. The default ensmallen 3.x update divides the step size by the actual batch size. The 2.x update applies the step size to the sum. The seed controls row shuffles, leaving the solver's own random draws independent.
 
-Available variants:
+## Other interfaces
 
-- `Adam`
-- `AdaMax`
-- `AMSGrad`
-- `OptimisticAdam`
-- `Nadam`
+- `FrankWolfe(p)` uses the unit Lp ball. With positive weights supplied as its second argument the constraint is $\|w \odot \theta\|_p \leq 1$. `SimplexFrankWolfe` uses nonnegative weights summing to one.
+- `AugLagrangian().optimize(loss, start, constraints)` takes a list of differentiable equality constraints. Each uses the same callback signature as the loss and should equal zero at feasibility.
+- `SPSA`, `DE`, `CNE`, `SA`, `PSO` (also `LBestPSO`), `CMAES`, `ActiveCMAES`, `IPOP_CMAES` and `BIPOP_CMAES` take a scalar callable `f(theta)`. `GridSearch().optimize(f, [2, 3])` searches six zero-based index pairs.
+- `MOEAD` (also `DefaultMOEAD`), `BBSMOEAD` and `DirichletMOEAD` accept `optimize([f, g], start)` and return the final population and its two objective values per row. NSGA-II and AGE-MOEA remain unbound because the 3.11 headers can index a resized population using pre-selection ranks.
+- `PrimalDualSolver().optimize(C, [A1, A2], b)` minimizes $\mathrm{tr}(CX)$ over positive semidefinite $X$ with $\mathrm{tr}(A_i X) = b_i$. `LRSDP` also accepts an initial factor as its fourth argument and returns a factor $R$ with $X=RR^T$.
+- `ParallelSGD().optimize(X, y, start)` runs native least-squares updates on a design with any intercept already included. This binding uses no Python callbacks. Check `pe.__openmp__` for thread support. A build without OpenMP runs it serially.
 
-These are currently exposed as low-level optimizers for differentiable objectives.
+## Optional JAX and GMM
 
-Use when:
+Install `pyensmallen[jax]` for scalar losses with automatic derivatives.
 
-- you want a first-order optimizer
-- your objective is noisy or harder to optimize with quasi-Newton methods
-- you are experimenting with iterative stochastic-style updates
+```python
+from pyensmallen import JaxObjective
 
-Important note:
+loss = JaxObjective(lambda theta: ((theta - 3)**2).sum())
+theta = pe.LBFGS().optimize(loss, np.zeros(2))
+```
 
-The current wrapper still treats the objective as a full-batch callable. So these optimizers are exposed, but the true mini-batch/separable-objective workflow is still thinner than it should be.
+`JaxObjective(loss, jit=False)` disables compilation. JAX runs in double precision inside the call. The caller's precision setting is restored on return.
 
-## Relationship to estimator classes
+Install `pyensmallen[gmm]` for `pe.GMM`, also available as `pe.EnsmallenEstimator`. Supply a JAX-compatible moment function returning one row per observation. Include a column of ones for an intercept.
 
-If you are fitting standard regression models, prefer:
+```python
+Z = np.column_stack((np.ones(len(X)), X[:, 0]))
+model = pe.GMM(pe.GMM.iv_moment).fit(Z, y, Z)
+print(model.theta_)
+```
 
-- `LinearRegression`
-- `LogisticRegression`
-- `PoissonRegression`
-
-If you are fitting a custom objective, or need to reproduce a low-level optimization setup from a notebook or paper, use the optimizer classes directly.
+The default two-step estimator first minimizes with identity weights. It computes the inverse regularized second moment of the first fit's residual moments and holds it fixed for the second solve. Supply `weighting_matrix="identity"` or a square array to run a single step. `summary()` returns a pandas table, with bootstrap columns after `bootstrap_scores()` or `bootstrap_full()`.

@@ -13,12 +13,8 @@ namespace ens
     template <typename MatType>
     void Optimize(const MatType &v, MatType &s)
     {
-      typedef typename MatType::elem_type ElemType;
       s.zeros(v.n_elem);
-      arma::uword k = 0;
-      v.min(k);
-      s(k) = 1.0;
-      return;
+      s(v.index_min()) = 1.0;
     }
   };
 } // namespace ens
@@ -34,20 +30,27 @@ public:
             ens::ConstrLpBallSolver(p),
             ens::UpdateClassic(),
             maxIterations,
-            tolerance) {}
+            tolerance)
+  {
+    if (!(p >= 1.0)) throw py::value_error("p must be at least 1");
+  }
 
   // Constructor with explicit lambda
   PyFrankWolfe(double p,
-               const py::array_t<double> &lambda,
+               const Array& lambda,
                size_t maxIterations = 100000,
                double tolerance = 1e-10)
       : optimizer(
             ens::ConstrLpBallSolver(p,
-                                    arma::vec(static_cast<double *>(lambda.request().ptr),
-                                              lambda.request().size)),
+                                    copyVector(lambda)),
             ens::UpdateClassic(),
             maxIterations,
-            tolerance) {}
+            tolerance), weights(lambda.size())
+  {
+    if (!(p >= 1.0)) throw py::value_error("p must be at least 1");
+    if (std::any_of(lambda.data(), lambda.data() + weights, [](double v) { return v <= 0; }))
+      throw py::value_error("constraint weights must be positive");
+  }
 
   size_t getMaxIterations() const { return optimizer.MaxIterations(); }
   void setMaxIterations(size_t maxIterations)
@@ -58,23 +61,16 @@ public:
   double getTolerance() const { return optimizer.Tolerance(); }
   void setTolerance(double tolerance) { optimizer.Tolerance() = tolerance; }
 
-  py::array_t<double> Optimize(const DifferentiableFunction &f,
-                               py::array_t<double> initial_point)
+  py::array_t<double> Optimize(DifferentiableFunction f, const Array& initial)
   {
-    py::buffer_info buf_info = initial_point.request();
-    arma::vec arma_initial_point(static_cast<double *>(buf_info.ptr),
-                                 buf_info.shape[0], false, true);
-
-    DifferentiableFunctionWrapper fw(f);
-    arma::vec result = arma_initial_point;
-
-    optimizer.Optimize(fw, result);
-
-    return py::array_t<double>(result.n_elem, result.memptr());
+    if (weights && weights != size_t(initial.size()))
+      throw py::value_error("expected one constraint weight per parameter");
+    return minimize(optimizer, std::move(f), initial);
   }
 
 private:
   ens::FrankWolfe<ens::ConstrLpBallSolver, ens::UpdateClassic> optimizer;
+  size_t weights = 0;
 };
 
 // Wrapper for FrankWolfe optimizer with simplex constraints
@@ -98,19 +94,9 @@ public:
   double getTolerance() const { return optimizer.Tolerance(); }
   void setTolerance(double tolerance) { optimizer.Tolerance() = tolerance; }
 
-  py::array_t<double> Optimize(const DifferentiableFunction &f,
-                               py::array_t<double> initial_point)
+  py::array_t<double> Optimize(DifferentiableFunction f, const Array& initial)
   {
-    py::buffer_info buf_info = initial_point.request();
-    arma::vec arma_initial_point(static_cast<double *>(buf_info.ptr),
-                                 buf_info.shape[0], false, true);
-
-    DifferentiableFunctionWrapper fw(f);
-    arma::vec result = arma_initial_point;
-
-    optimizer.Optimize(fw, result);
-
-    return py::array_t<double>(result.n_elem, result.memptr());
+    return minimize(optimizer, std::move(f), initial);
   }
 
 private:

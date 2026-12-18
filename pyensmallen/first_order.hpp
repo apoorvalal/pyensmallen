@@ -1,75 +1,68 @@
 #pragma once
 
-#include <ensmallen_bits/adam/adam.hpp>
 #include "utils.hpp"
 
-// Template class for Adam-type optimizers
-template <typename UpdateRule>
-class PyAdamType
+// Preserve the established camelCase API and native defaults.
+template<typename T>
+py::class_<T> smooth(py::module_& m, const char* name, const char* doc)
 {
-public:
-  PyAdamType() : optimizer() {}
-  PyAdamType(double stepSize, size_t batchSize)
-      : optimizer(stepSize, batchSize) {}
-  PyAdamType(double stepSize, size_t batchSize, double beta1, double beta2,
-             double eps, size_t maxIterations, double tolerance, bool shuffle,
-             bool resetPolicy, bool exactObjective)
-      : optimizer(stepSize, batchSize, beta1, beta2, eps, maxIterations,
-                  tolerance, shuffle, resetPolicy, exactObjective) {}
-  double getStepSize() const { return optimizer.StepSize(); }
-  void setStepSize(double stepSize) { optimizer.StepSize() = stepSize; }
+  py::class_<T> cls(m, name, doc);
+  cls.def("optimize", &minimize<T>, py::arg("objective"), py::arg("initial_point"),
+          "Minimize objective(params, gradient) from a copy of initial_point.")
+     .def_property("maxIterations", [](T& t) { return t.MaxIterations(); },
+                   [](T& t, size_t n) { t.MaxIterations() = n; })
+     .def_property("tolerance", [](T& t) { return t.Tolerance(); },
+                   [](T& t, double v) { t.Tolerance() = v; });
+  return cls;
+}
 
-  size_t getBatchSize() const { return optimizer.BatchSize(); }
-  void setBatchSize(size_t batchSize) { optimizer.BatchSize() = batchSize; }
+template<typename T>
+py::class_<T> descent(py::module_& m, const char* name, const char* doc)
+{
+  auto cls = smooth<T>(m, name, doc);
+  cls.def_property("stepSize", [](T& t) { return t.StepSize(); },
+                   [](T& t, double v) { t.StepSize() = v; });
+  return cls;
+}
 
-  double getBeta1() const { return optimizer.Beta1(); }
-  void setBeta1(double beta1) { optimizer.Beta1() = beta1; }
+template<typename T>
+py::class_<T> batchInterface(py::module_& m, const char* name, const char* doc)
+{
+  auto cls = smooth<T>(m, name, doc);
+  cls.def_property("batchSize", [](T& t) { return t.BatchSize(); },
+                   [](T& t, size_t v) {
+                     if (v == 0) throw py::value_error("batchSize must be positive");
+                     t.BatchSize() = v;
+                   })
+     .def("optimize_batches", [](T& t, BatchFunction fn, const Array& initial,
+                                 size_t n, uint32_t seed) {
+          if (!t.BatchSize()) throw py::value_error("batchSize must be positive");
+          DifferentiableFunctionWrapper objective(std::move(fn), n, seed);
+          return optimizeVector(t, objective, initial);
+        }, py::arg("objective"), py::arg("initial_point"), py::arg("n_samples"),
+           py::arg("seed") = 0,
+           "Minimize objective(params, gradient, indices) using batches of rows.");
+  return cls;
+}
 
-  double getBeta2() const { return optimizer.Beta2(); }
-  void setBeta2(double beta2) { optimizer.Beta2() = beta2; }
+template<typename T>
+py::class_<T> batched(py::module_& m, const char* name, const char* doc)
+{
+  auto cls = batchInterface<T>(m, name, doc);
+  cls.def_property("stepSize", [](T& t) { return t.StepSize(); },
+                   [](T& t, double v) { t.StepSize() = v; });
+  return cls;
+}
 
-  double getEpsilon() const { return optimizer.Epsilon(); }
-  void setEpsilon(double eps) { optimizer.Epsilon() = eps; }
-
-  size_t getMaxIterations() const { return optimizer.MaxIterations(); }
-  void setMaxIterations(size_t maxIterations)
-  {
-    optimizer.MaxIterations() = maxIterations;
-  }
-
-  double getTolerance() const { return optimizer.Tolerance(); }
-  void setTolerance(double tolerance) { optimizer.Tolerance() = tolerance; }
-
-  bool getShuffle() const { return optimizer.Shuffle(); }
-  void setShuffle(bool shuffle) { optimizer.Shuffle() = shuffle; }
-
-  bool getExactObjective() const { return optimizer.ExactObjective(); }
-  void setExactObjective(bool exactObjective)
-  {
-    optimizer.ExactObjective() = exactObjective;
-  }
-
-  bool getResetPolicy() const { return optimizer.ResetPolicy(); }
-  void setResetPolicy(bool resetPolicy)
-  {
-    optimizer.ResetPolicy() = resetPolicy;
-  }
-
-  py::array_t<double> Optimize(DifferentiableFunction f,
-                               py::array_t<double> initial_point)
-  {
-    py::buffer_info buf_info = initial_point.request();
-    arma::vec arma_initial_point(static_cast<double *>(buf_info.ptr),
-                                 buf_info.shape[0], false, true);
-
-    DifferentiableFunctionWrapper fw(f);
-    arma::vec result = arma_initial_point;
-
-    optimizer.Optimize(fw, result);
-
-    return py::array_t<double>(result.n_elem, result.memptr());
-  }
-
-private:
-  ens::AdamType<UpdateRule> optimizer;
-};
+template<typename T>
+py::class_<T> stochastic(py::module_& m, const char* name, const char* doc)
+{
+  auto cls = batched<T>(m, name, doc);
+  cls.def_property("shuffle", [](T& t) { return t.Shuffle(); },
+                   [](T& t, bool v) { t.Shuffle() = v; })
+     .def_property("resetPolicy", [](T& t) { return t.ResetPolicy(); },
+                   [](T& t, bool v) { t.ResetPolicy() = v; })
+     .def_property("exactObjective", [](T& t) { return t.ExactObjective(); },
+                   [](T& t, bool v) { t.ExactObjective() = v; });
+  return cls;
+}

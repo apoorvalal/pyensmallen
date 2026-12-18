@@ -69,12 +69,21 @@ quartodoc:
         - LinearRegression
         - LogisticRegression
         - PoissonRegression
+        - ProbitRegression
+        - MultinomialLogit
+        - NegativeBinomialRegression
+        - GammaRegression
     - title: Optimizers
       desc: Low-level optimizer bindings exposed from ensmallen.
       contents:
         - L_BFGS
         - FrankWolfe
         - SimplexFrankWolfe
+        - GradientDescent
+        - SGD
+        - RMSProp
+        - AdaGrad
+        - SVRG
         - Adam
         - AdaMax
         - AMSGrad
@@ -86,4 +95,5 @@ quartodoc:
         - linear_obj
         - logistic_obj
         - poisson_obj
+        - JaxObjective
         - EnsmallenEstimator

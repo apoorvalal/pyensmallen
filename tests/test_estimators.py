@@ -1,7 +1,10 @@
 import numpy as np
-from scipy.special import expit
 
 import pyensmallen as pye
+
+
+def expit(x):
+    return 1 / (1 + np.exp(-x))
 
 
 def test_linear_regression_estimator_recovers_coefficients():

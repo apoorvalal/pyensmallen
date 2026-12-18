@@ -1,44 +1,26 @@
 # pyensmallen
 
-`pyensmallen` provides Python bindings for the `ensmallen` optimization library, with a focus on econometrics and supervised learning workflows.
+Fit a [regression model](estimators.qmd) or give an [ensmallen optimizer](optimizers.qmd) your own objective. NumPy is the only Python runtime dependency for both.
 
-## Install
+```python
+import numpy as np
+import pyensmallen as pe
 
-Base install:
-
-```bash
-uv pip install pyensmallen
+rng = np.random.default_rng(42)
+X = rng.normal(size=(1000, 3))
+y = rng.poisson(np.exp(0.1 + X @ [0.2, -0.15, 0.1]))
+fit = pe.Poisson().fit(X, y)
+print(fit.summary(covariance_type="robust"))
 ```
 
-Development install with all test and notebook dependencies:
+## Installation
 
-```bash
-uv pip install --python .venv/bin/python ".[full]"
-```
+| Use | Install |
+|---|---|
+| Regression, inference and native optimizers | `pip install pyensmallen` |
+| Differentiate a custom JAX loss | `pip install 'pyensmallen[jax]'` |
+| GMM with JAX derivatives and pandas summaries | `pip install 'pyensmallen[gmm]'` |
 
-Editable install in this repository:
+For a source build, install a C++17 compiler, Armadillo, BLAS/LAPACK and ensmallen first. Use ensmallen 3.11 for the newest algorithms. Inside the checkout, use `pip install .` or `pip install '.[gmm]'`.
 
-```bash
-uv pip install --python .venv/bin/python meson meson-python ninja pybind11
-uv pip install --python .venv/bin/python --no-build-isolation -e ".[full]"
-```
-
-## What is included
-
-- Optimizers: `L_BFGS`, `FrankWolfe`, `SimplexFrankWolfe`, and Adam variants
-- Objective helpers: linear, logistic, and Poisson losses
-- Estimator classes: `LinearRegression`, `LogisticRegression`, `PoissonRegression`
-- Inference: classical and robust sandwich standard errors for unregularized OLS and QMLE-style logit and Poisson
-- GMM support with JAX autodiff
-
-## Documentation map
-
-- [Optimizers](optimizers.qmd): low-level optimizer classes and when to use them
-- [Benchmarks](benchmarks.qmd): runtime and convergence comparisons against SciPy and statsmodels
-- [Estimators](estimators.qmd): supervised estimators, fitted attributes, and inference
-- [Notebooks](notebooks.qmd): examples and benchmark notebooks in this repository
-
-## Notes
-
-- The `full` extra installs Python packages required to run tests and notebooks.
-- Quarto itself is an external CLI. Render this site with `scripts/render_docs.sh`.
+The [benchmarks](benchmarks.qmd) compare optimizer runtimes with SciPy and Statsmodels. The [notebooks](notebooks.qmd) show additional statistical applications. To run every notebook, install `'.[full,gmm]'` and `optax` explicitly. Render the site with `scripts/render_docs.sh` and Quarto.

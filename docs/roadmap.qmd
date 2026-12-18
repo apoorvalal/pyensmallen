@@ -8,63 +8,13 @@ This document collects proposed functionality expansions for `pyensmallen`, base
 
 ## Current Status
 
-Implemented on `master`:
+The [estimator interface](estimators.qmd) covers linear, logistic, probit, multinomial logit, Poisson, negative binomial and Gamma regression. All seven support classical and robust inference, convergence diagnostics and optional L1 or L2 constraints. The [optimizer interface](optimizers.qmd) includes row-indexed mini-batches and an optional JAX objective adapter.
 
-- Estimator classes for `LinearRegression`, `LogisticRegression`, and `PoissonRegression`
-- fitted attributes including `coef_`, `intercept_`, covariance estimates, confidence intervals, and `summary()`
-- classical and robust sandwich standard errors for unregularized OLS, logit, and Poisson
-- exact L1 and L2 regularization for the core estimator classes via backend solver switching
-- Quarto docs, generated API reference, benchmark page, and executed notebook pages
-- macOS wheel repair for vendored BLAS linkage and post-patch ad-hoc codesigning
+## Open proposals
 
-Still outstanding from the original roadmap:
+### 1. Additional estimators
 
-- true separable-objective and mini-batch training support
-- productized JAX objective bridge
-- richer inference utilities beyond the current robust covariance path
-- workflow-level evaluation and model-selection helpers
-- formula and DataFrame ergonomics
-- additional estimator classes beyond the current linear / logit / Poisson set
-
-## First Tranche
-
-The first set of items to prioritize:
-
-1. Estimator classes for common supervised models
-2. First-class regularization support
-3. Proper stochastic / mini-batch training support
-
-The first two are now in place. The remaining item in this tranche is proper stochastic / mini-batch training support.
-
-## Full Proposal List
-
-### 1. Estimator classes for common supervised models
-
-Status:
-Partially complete. `LinearRegression`, `LogisticRegression`, and `PoissonRegression` now exist. Multinomial and other nonlinear estimators remain open.
-
-Add estimator APIs for standard econometrics and ML models:
-
-- `LinearRegression`
-- `LogisticRegression`
-- `PoissonRegression`
-- `MultinomialLogit`
-- `Probit`
-- `NegativeBinomial`
-- optionally `CoxPH`
-
-Each estimator should expose a workflow-level API:
-
-- `fit`
-- `predict`
-- `predict_proba` where applicable
-- `score`
-- fitted coefficients and intercept
-- convergence diagnostics
-- optional standard errors and summaries
-
-Rationale:
-The current API is objective-first. Real workflows usually want model objects, not raw closures.
+A Cox proportional hazards model would extend the current regression classes to survival data. Negative binomial currently accepts a fixed dispersion parameter. Joint estimation of dispersion remains open.
 
 ### 2. First-class regularization support
 
@@ -84,54 +34,18 @@ This should work naturally with existing constrained optimization ideas already 
 Rationale:
 This is central to both supervised learning and modern econometrics, especially in high-dimensional settings.
 
-### 3. Productized JAX bridge
+### 3. Autodiff
 
-Status:
-Not started as library surface. The notebook pattern exists, but there is still no supported wrapper API.
+`JaxObjective` adapts scalar losses to the native gradient interface. A future extension could accept batches described by row indices.
 
-Turn the current notebook pattern into a supported API:
+### 4. Stochastic training
 
-- `JaxObjective`
-- `AutoDiffObjective`
-- or `AutoDiffEstimator`
-
-The wrapper should accept a JAX loss function and automatically provide:
-
-- objective evaluation
-- gradients
-- shape handling
-- low-boilerplate integration with ensmallen optimizers
-
-Rationale:
-The multinomial logit notebook already shows this is useful. It should be library functionality, not notebook glue code.
-
-### 4. Proper stochastic / mini-batch training support
-
-Status:
-Not started. This remains the next major ML-side gap.
-
-Expose true separable-objective support for first-order optimizers:
-
-- mini-batch iteration
-- batch indexing
-- data shuffling
-- epoch-level callbacks
-- objective tracking
-- early stopping hooks
-
-This is especially important for:
-
-- large supervised-learning problems
-- neural-style differentiable objectives
-- scalable generalized linear models
-
-Rationale:
-The Adam-family bindings exist, but the current wrapper behaves like full-batch optimization. That limits the ML use case substantially.
+`optimize_batches` supports mini-batches, row indexing, seeded shuffling and final short batches. Epoch callbacks, objective tracking and early stopping hooks remain open.
 
 ### 5. Inference utilities beyond point estimation
 
 Status:
-Partially complete. Classical and robust sandwich covariance are available for unregularized OLS, logit, and Poisson. Clustered, HAC, tests, marginal effects, and bootstrap helpers remain open.
+Partially complete. Classical and robust sandwich covariance are available for all seven unregularized models. Clustered, HAC, tests, marginal effects, and bootstrap helpers remain open.
 
 Expand the econometrics side with reusable inference tools:
 
@@ -207,17 +121,6 @@ Improve usability for empirical workflows:
 
 Rationale:
 Econometrics users often work from tabular data first, not prebuilt dense matrices.
-
-## Suggested Implementation Order
-
-1. Estimator classes for core GLMs
-2. Regularization support
-3. True separable-objective and mini-batch support
-4. Inference utilities for MLE models
-5. Productized JAX autodiff bridge
-6. Evaluation and model-selection utilities
-7. Selective integration points with `synthlearners`
-8. Additional causal and panel estimators only where they belong in this repo
 
 ## Repo Boundary
 
