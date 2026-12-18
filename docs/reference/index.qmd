@@ -1,0 +1,97 @@
+---
+title: API reference
+toc-depth: 3
+body-classes: lookup
+aliases:
+  - /reference/L_BFGS.html
+  - /reference/FrankWolfe.html
+  - /reference/SimplexFrankWolfe.html
+  - /reference/Adam.html
+  - /reference/AdaMax.html
+  - /reference/AMSGrad.html
+  - /reference/Nadam.html
+  - /reference/OptimisticAdam.html
+---
+
+All names below are available from `import pyensmallen as pe`. [JAX and GMM](#optional-interfaces) load on demand.
+
+## Regression {#regression}
+
+| Constructor | Also available as |
+|:---|:---|
+| `OLS` | `LinearRegression` |
+| `Logit` | `LogisticRegression` |
+| `Probit` | `ProbitRegression` |
+| `MultinomialLogit` | `MultinomialLogisticRegression` |
+| `Poisson` | `PoissonRegression` |
+| `NegativeBinomial` | `NegativeBinomialRegression` |
+| `GammaRegression` | |
+
+### Constructor options
+
+| Parameter | Default | Effect |
+|:-------|:----|:------------------|
+| `fit_intercept` | `True` | Prepend a constant. |
+| `inference` | `True` | Compute model-based and robust covariance matrices for unconstrained fits. |
+| `max_iterations` | `1000` | Limit iterations of the default solver. |
+| `tolerance` | `1e-8` | Check the mean gradient norm or constrained dual gap. |
+| `optimizer` | `None` | Use L-BFGS by default. A supplied smooth solver uses its own controls and requires `alpha=0`. |
+| `alpha` | `0` | Positive values constrain the full coefficient vector to radius `1 / alpha`. |
+| `l1_ratio` | `0` | Use 0 for L2 or 1 for L1. |
+| `l1_smoothing` | `1e-6` | Retained for compatibility. Exact constraints ignore this value. |
+| `dispersion` | `1.0` | Fixed NB2 dispersion, for `NegativeBinomial` only. |
+
+### Methods and fitted attributes
+
+| Call | Returns |
+|:---|:---|
+| `fit(X, y)` | Fitted model. `X` has shape `(n, k)` and `y` has length `n`. |
+| `decision_function(X)` | Linear predictor, including the fitted intercept. |
+| `predict(X)` | Conditional means or predicted labels. |
+| `predict_proba(X)` | Class probabilities in `classes_` order for classifiers. |
+| `score(X, y)` | [Model-specific score](../estimators.qmd). |
+| `summary(alpha=0.05, covariance_type="nonrobust")` | One row per parameter with estimate, standard error and interval limits. |
+| `confidence_intervals(alpha=0.05, covariance_type="nonrobust")` | Two columns of interval limits. |
+
+Use `covariance_type="robust"` for HC0. In both inference methods `alpha` is the significance level.
+
+- **Coefficients** are in `params_`, with separate `coef_` and `intercept_`. See [class order](../estimators.qmd#predict-a-class) for multinomial logit.
+- **Uncertainty** is in `covariance_`, `std_errors_`, `coef_std_errors_` and `intercept_std_error_`. Prefix each with `robust_` for the sandwich estimate.
+- **Diagnostics** include `converged_`, `gradient_norm_`, `objective_value_` (mean loss), `n_evaluations_`, `optimizer_name_` and `regularization_`.
+
+## Built-in objectives
+
+`linear_obj`, `logistic_obj` and `poisson_obj` take `(params, gradient, X, y)` and fill `gradient` in place. Linear regression returns the sum of squared residuals. The other two return summed negative log likelihoods, omitting the parameter-free Poisson constant.
+
+```python
+import numpy as np
+import pyensmallen as pe
+
+X = np.array([[1.], [2.], [3.]])
+y = np.array([2., 4., 6.])
+
+def objective(beta, grad):
+    return pe.linear_obj(beta, grad, X, y)
+
+beta = pe.LBFGS().optimize(objective, np.zeros(1))
+```
+
+## Optimizers {#optimizers}
+
+Expand a name for constructor arguments and defaults. Use `pe.__ensmallen_version__` to check the backend in a custom build. The [optimizer guide](../optimizers.qmd) shows how to write a loss.
+
+{{< include _optimizers.qmd >}}
+
+## Optional interfaces {#optional-interfaces}
+
+| Call | Purpose |
+|:---|:---|
+| `JaxObjective(loss, jit=True)` | Differentiate a scalar JAX loss for a smooth optimizer. |
+| `GMM(moment_cond, weighting_matrix="optimal")` | Create a two-step estimator. Also named `EnsmallenEstimator`. |
+| `GMM.iv_moment(Z, y, X, beta)` | Return the linear IV moments, one row per observation. |
+| `fit(Z, y, X, verbose=False)` | Fit the moment model. Read `theta_`, `W_` and `std_errors_` from the result. |
+| `summary(prec=4, param_names=None)` | Return a pandas table with estimates, tests and 95% intervals. |
+| `bootstrap_scores(n_bootstrap=1000, seed=None, verbose=False)` | Resample scores at the estimate. |
+| `bootstrap_full(n_bootstrap=1000, seed=None, batch_size=50, verbose=False)` | Refit on resampled observations. |
+
+Both bootstrap methods return standard errors and populate `bootstrap_thetas_` and `bootstrap_std_errors_`. See the [IV example](../gmm.qmd#estimate-an-iv-model).

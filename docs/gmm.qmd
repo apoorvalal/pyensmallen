@@ -1,0 +1,71 @@
+---
+title: JAX and GMM
+aliases:
+  - /reference/EnsmallenEstimator.html
+  - /notebooks/gmm.html
+  - /notebooks/autodiff_mnl.html
+---
+
+## Differentiate a loss
+
+```bash
+pip install 'pyensmallen[jax]'
+```
+
+`JaxObjective` takes a scalar loss written with JAX and supplies the [in-place gradient](optimizers.qmd#write-the-gradient-in-place) that ensmallen expects.
+
+```python
+import jax.numpy as jnp
+import numpy as np
+import pyensmallen as pe
+
+def loss(beta):
+    return jnp.sum((beta - jnp.array([2.0, -1.0])) ** 2)
+
+beta = pe.LBFGS().optimize(pe.JaxObjective(loss), np.zeros(2))
+print(beta.round(3))  # [ 2. -1.]
+```
+
+The first call compiles the loss and gradient. Pass `jit=False` to `JaxObjective` to skip compilation. Double precision applies inside the call, leaving the rest of your JAX session unchanged.
+
+## Estimate an IV model
+
+```bash
+pip install 'pyensmallen[gmm]'
+```
+
+The GMM extra includes JAX and pandas. Here the slope is 2, but the shock `u` raises both `x` and `y`. The instruments `z1` and `z2` shift `x` independently of that shock.
+
+```python
+import numpy as np
+import pyensmallen as pe
+
+rng = np.random.default_rng(42)
+z1, z2, u, v = rng.normal(size=(4, 2000))
+x = z1 + 0.5 * z2 + u + v
+y = 1 + 2 * x + u
+
+X = np.column_stack((np.ones(len(x)), x))
+Z = np.column_stack((np.ones(len(x)), z1, z2))
+
+ols = pe.OLS().fit(x[:, None], y)
+iv = pe.GMM(pe.GMM.iv_moment).fit(Z, y, X)
+print(ols.coef_[0].round(2), iv.theta_[1].round(2))
+```
+
+OLS estimates **2.31**. GMM estimates **2.02** using the variation in `x` explained by the instruments. GMM takes the matrices as supplied, so include the constant in both `X` and `Z`.
+
+## Specify moments and weights
+
+For a custom model, pass a JAX-compatible function `moments(Z, y, X, beta)` that returns one row per observation and one column per moment. For linear IV each row is $z_i(y_i-x_i^\top\beta)$.
+
+The default `weighting_matrix="optimal"` starts with identity weights. Let $G$ be the matrix of moments at the first estimate. The second solve holds the weight matrix $(G^\top G / n + 10^{-8} I)^{-1}$ fixed. For a single solve, supply `"identity"` or a square weight matrix.
+
+## Compare standard errors
+
+```python
+iv.bootstrap_scores(n_bootstrap=500, seed=42)
+print(iv.summary(param_names=["Intercept", "x"]))
+```
+
+`std_errors_` gives the asymptotic standard errors. `bootstrap_scores` resamples moment contributions at the estimate. `bootstrap_full` refits the model on each draw. Both add bootstrap standard errors and their ratio to the asymptotic estimates to the summary table.
